@@ -288,6 +288,9 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
 .tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--or),var(--or2));color:#140600}
 .extNote{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0;line-height:1.35}
 .extNote[hidden]{display:none}
+.tabs{gap:10px;margin-top:14px;padding:8px;border-radius:22px}
+.tabs button{padding:12px 0 10px;gap:6px;font-size:14px;border-radius:16px}
+.tabs svg{width:34px;height:34px;stroke-width:1.8}
 </style>
 </head>
 <body>
@@ -306,8 +309,8 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
     <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
     <p class="extNote" id="extNote" hidden>Внешние этапы не дают XP. Пройдите этап со средней точностью от 50% — получите 1 SP, от 80% — 2 SP.</p>
     <nav class="tabs" id="tabs" aria-label="Этапы">
-      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>Основные</button>
-      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Внешние</button>
+      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>Основные этапы</button>
+      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Внешние этапы</button>
     </nav>
   </section>
 
