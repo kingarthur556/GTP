@@ -276,7 +276,7 @@ header{flex-shrink:0}
 .sk-h b{font-size:18px;flex:1}
 .pips{display:flex;gap:4px}.pips i{width:18px;height:6px;border-radius:4px;background:#3a2014}.pips .d{background:var(--or2)}
 .sk-a{font-size:13px;color:var(--mute);margin:8px 0 4px;line-height:1.35}
-.sk-now{font-size:13px;margin:0 0 10px}
+.sk-now{font-size:13px;margin:0 0 4px}.sk .btn{margin-top:8px}.hints .sc{color:var(--ink)}
 .sk .btn{width:100%;padding:10px 16px;font-size:15px}
 .btn.gh{background:transparent;border:1px solid var(--line);color:var(--mute);cursor:default;box-shadow:none}
 h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;line-height:1.3}
@@ -316,7 +316,7 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
           <div class="guessbox"><input id="guess" inputmode="numeric" autocomplete="off" placeholder="0"><span>₽</span></div>
           <input type="range" id="slide" min="0" max="1000" step="1" aria-label="Шкала цены">
           <div class="scale" id="scale"></div>
-          <button class="btn or big" type="submit" id="lockBtn" style="width:100%">Поставить · 100 GTP</button>
+          <button class="btn or big" type="submit" id="lockBtn" style="width:100%">Ответить</button>
         </form>
       </div>
     </div>
@@ -340,7 +340,7 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
       <div><p class="lbl" id="finCat"></p><div class="total" id="total">0</div><p class="meta" id="maxTxt"></p>
         <div class="row"><button class="btn or big" id="homeBtn">На главную</button></div>
       </div>
-      <div class="panel"><table><thead><tr><th>Лот</th><th class="num">Цена</th><th class="num">Ваша ставка</th></tr></thead><tbody id="recap"></tbody></table></div>
+      <div class="panel"><table><thead><tr><th>Лот</th><th class="num">Цена</th><th class="num">Ваш ответ</th></tr></thead><tbody id="recap"></tbody></table></div>
     </div>
   </section>
 </main>
@@ -427,16 +427,16 @@ CATS.forEach(c=>c.list.forEach(x=>{x.site=c.site;x.photo=c.photo;x.fit=c.fit}));
 const XP_STEP=300,START_SP=1,SP_LEVEL=1,SP_CAT=2;
 /* Навыки: lv — уровни, cost — цена каждого уровня в очках навыков */
 const SKILLS=[
- {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['Не изучено','Коридор цены ×16','Коридор цены ×6','Коридор цены ×2,5'],
-  about:'Показывает коридор, в котором точно лежит цена. Чем выше уровень, тем он уже, а шкала сужается под него.'},
- {k:'digits',name:'Оценщик',icon:'#',cost:[2,3],lv:['Не изучено','Сколько цифр в цене','Цифры + первая цифра'],
-  about:'Подсказывает, из скольких цифр состоит цена, а на втором уровне — с какой цифры она начинается.'},
- {k:'save',name:'Экономия',icon:'↓',cost:[1,2,2],lv:['Ставка 100 GTP','Ставка 75 GTP','Ставка 50 GTP','Ставка 25 GTP'],
-  about:'Снижает цену ставки на каждом лоте.'},
- {k:'luck',name:'Азарт',icon:'✦',cost:[1,2,3],lv:['Без бонуса','+10% GTP','+25% GTP','+50% GTP'],
-  about:'Увеличивает количество GTP за каждое угадывание.'}
+ {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
+  about:'Показывает коридор, в котором точно лежит цена. Чем выше уровень, тем он уже. 100% — это реальная цена лота.'},
+ {k:'market',name:'Знаток рынка',icon:'⇅',cost:[2,3],lv:['','сравнение с одним лотом этапа','цена между двумя ближайшими лотами'],
+  about:'Сравнивает лот с другими лотами этого этапа: какой дороже, какой дешевле и сколько они стоят.'},
+ {k:'second',name:'Второй шанс',icon:'↻',cost:[2,3],lv:['','подсказка «цена выше» или «ниже»','«выше» или «ниже» и во сколько раз'],
+  about:'После первого ответа подсказывает, в какую сторону вы ошиблись, и даёт ответить ещё раз.'},
+ {k:'luck',name:'Азарт',icon:'✦',cost:[1,2,3],lv:['','+10% GTP за ответ','+25% GTP за ответ','+50% GTP за ответ'],
+  about:'Увеличивает количество GTP за каждый ответ.'}
 ];
-const SENSE=[0,16,6.25,2.56],ASKS=[100,75,50,25],LUCK=[0,.1,.25,.5];
+const SENSE=[0,[.1,10],[.25,4],[.5,2]],LUCK=[0,.1,.25,.5];
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -450,17 +450,17 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let done=ld('gtp2-done',{})||{};
 let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыши минус ставки)
 let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
-let sk=Object.assign({sense:0,digits:0,save:0,luck:0},ld('gtp2-skills',{}));
+let sk=Object.assign({sense:0,market:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
 const charLv=()=>1+Math.floor(peak/XP_STEP);
 const catsDone=()=>CATS.filter(c=>!c.list.some(x=>!done[x.id])).length;
 const spent=()=>SKILLS.reduce((a,s)=>a+s.cost.slice(0,sk[s.k]).reduce((x,y)=>x+y,0),0);
 const spFree=()=>START_SP+SP_LEVEL*(charLv()-1)+SP_CAT*catsDone()-spent();
-const ask=()=>ASKS[sk.save];
 const tier=a=>a<25?1:a<50?2:a<75?3:4;
 
-let C=CATS[0],MIN=1000,MAX=1e7,deck=[],idx=0,cur=0;
+let C=CATS[0],MIN=1000,MAX=1e7,deck=[],idx=0,cur=0,tried=0;
+const nm=(it,c)=>c.k==='items'?`${it.cat} ${it.brand}`:c.k==='houses'?`${it.cat}, ${it.brand}`:c.k==='art'?`${it.cat}, ${it.brand}`:it.cat;
 const toSlide=v=>Math.round(1000*Math.log(v/MIN)/Math.log(MAX/MIN));
 const fromSlide=s=>MIN*Math.pow(MAX/MIN,s/1000);
 const nice=v=>{const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(v))-1));return Math.round(v/p)*p};
@@ -502,41 +502,58 @@ const seed=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charC
 
 function start(i){C=CATS[i];deck=left(C);idx=0;if(!deck.length)return final();round()}
 function round(){
-  const it=deck[idx],p=it.price,hints=[];
+  const it=deck[idx],p=it.price,hints=[];tried=0;
   [MIN,MAX]=C.range;
   if(sk.sense){
-    const W=SENSE[sk.sense],u=.15+.7*seed(it.id),lo=Math.max(1,nice(p/Math.pow(W,u))),hi=nice(lo*W);
-    MIN=Math.min(lo,p);MAX=Math.max(hi,p);
-    hints.push(`<b>Чутьё:</b> цена от ${short(MIN)} до ${short(MAX)} ₽`);
+    const [A,B]=SENSE[sk.sense],u=.15+.7*seed(it.id),r=Math.exp(u*Math.log(1/A)+(1-u)*Math.log(1/B));
+    const lo=Math.min(p,nice(p*A*r)),hi=Math.max(p,nice(p*B*r));
+    hints.push(`<b>Чутьё:</b> цена от ${short(lo)} до ${short(hi)} ₽`);
   }
-  if(sk.digits){const s=String(Math.round(p)),n=s.length;hints.push(sk.digits>1?`<b>Оценщик:</b> ${n}-значная цена, начинается с ${s[0]}`:`<b>Оценщик:</b> в цене ${n} цифр${n<5?'ы':''}`)}
+  if(sk.market){
+    const o=C.list.filter(x=>x!==it).sort((x,y)=>x.price-y.price);
+    if(sk.market>1){
+      const lo=o.filter(x=>x.price<=p).pop(),hi=o.find(x=>x.price>p);
+      hints.push(`<b>Знаток рынка:</b> `+[lo&&`дороже, чем ${esc(nm(lo,C))} (${short(lo.price)} ₽)`,hi&&`дешевле, чем ${esc(nm(hi,C))} (${short(hi.price)} ₽)`].filter(Boolean).join(', но '));
+    }else{
+      const x=o[Math.floor(seed('m'+it.id)*o.length)];
+      hints.push(`<b>Знаток рынка:</b> ${x.price<p?'дороже':'дешевле'}, чем ${esc(nm(x,C))} (${short(x.price)} ₽)`);
+    }
+  }
   $('hints').innerHTML=hints.map(h=>`<span>${h}</span>`).join('');$('hints').hidden=!hints.length;
-  $('scale').innerHTML=sk.sense?[MIN,Math.sqrt(MIN*MAX),MAX].map(v=>`<span>${short(nice(v))}</span>`).join(''):C.range[2].map(t=>`<span>${t}</span>`).join('');
+  $('scale').innerHTML=C.range[2].map(t=>`<span>${t}</span>`).join('');
   slab($('slab'),it);
   $('desc').textContent=it.desc;
   const all=C.list,doneN=all.length-deck.length+idx;
   $('prog').innerHTML=all.map((_,i)=>`<span class="${i<=doneN?'d':''}"></span>`).join('');
-  $('lockBtn').textContent=`Поставить · ${ask()} GTP`;
+  $('lockBtn').textContent='Ответить';
   setGuess(0,true);show('s-play');$('guess').focus({preventScroll:true});
 }
 
 function setGuess(v,blank){cur=Math.max(0,Math.round(v));$('slide').value=toSlide(Math.max(MIN,Math.min(MAX,cur||Math.sqrt(MIN*MAX))));$('guess').value=blank?'':rub(cur);$('lockBtn').disabled=!!blank}
 $('guess').addEventListener('input',e=>{const raw=e.target.value.replace(/\D/g,'').slice(0,11);cur=+raw||0;e.target.value=cur?rub(cur):'';$('slide').value=toSlide(Math.max(MIN,Math.min(MAX,cur||MIN)));$('lockBtn').disabled=!cur});
 $('slide').addEventListener('input',e=>setGuess(nice(fromSlide(+e.target.value))));
-$('guessForm').addEventListener('submit',e=>{e.preventDefault();if(cur)reveal(cur)});
+$('guessForm').addEventListener('submit',e=>{e.preventDefault();if(!cur)return;
+  const p=deck[idx].price;
+  if(sk.second&&!tried&&acc(cur,p)<95){
+    tried=1;const up=p>cur,k=up?p/cur:cur/p;
+    const how=sk.second>1?(k>=2?`, больше чем в ${k>=10?10:k>=5?5:2} раза`:', но меньше чем в 2 раза'):'';
+    const el=document.createElement('span');el.className='sc';el.innerHTML=`<b>Второй шанс:</b> реальная цена ${up?'выше':'ниже'}${how}. Ответьте ещё раз`;
+    $('hints').append(el);$('hints').hidden=false;$('lockBtn').textContent='Ответить ещё раз';
+    setGuess(cur);$('guess').select();return}
+  reveal(cur)});
 
 const errPct=(g,p)=>Math.abs(g-p)/p*100;
 const acc=(g,p)=>Math.max(0,Math.round(100-errPct(g,p)));
 function ratio(g,p){const e=Math.round(errPct(g,p));return e===0?'точно в цену':`на ${rub(e)}% ${g>p?'дороже':'дешевле'} реальной цены`}
 
 function reveal(g){
-  const it=deck[idx],a=acc(g,it.price),gain=Math.round(a*tier(a)*(1+LUCK[sk.luck])),fee=Math.min(ask(),gtp);
+  const it=deck[idx],a=acc(g,it.price),gain=Math.round(a*tier(a)*(1+LUCK[sk.luck])),fee=0;
   const l0=charLv();
-  gtp+=gain-fee;peak=Math.max(peak,gtp);done[it.id]={g,pts:gain};save();bump();
+  gtp+=gain;peak=Math.max(peak,gtp);done[it.id]={g,pts:gain};save();bump();
   slab($('slab2'),it);
   $('rvTitle').textContent=`${it.brand} · ${it.cat}`;
   $('rvMeta').innerHTML=`<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.site)}</a>`;
-  $('res').innerHTML=`<div class="r best"><b>Ваша ставка ${rub(g)} ₽</b><span></span><div class="sub"><span>${ratio(g,it.price)}</span></div><div class="bar"><i style="width:0" data-w="${Math.max(2,a)}"></i></div><div class="gain"><span class="pc">${a}%</span><span class="pp">+${rub(gain)} GTP</span></div></div>`;
+  $('res').innerHTML=`<div class="r best"><b>Ваш ответ ${rub(g)} ₽</b><span></span><div class="sub"><span>${ratio(g,it.price)}</span></div><div class="bar"><i style="width:0" data-w="${Math.max(2,a)}"></i></div><div class="gain"><span class="pc">${a}%</span><span class="pp">+${rub(gain)} GTP</span></div></div>`;
   $('nextBtn').textContent=idx+1<deck.length?'Дальше →':'Итоги →';
   show('s-reveal');countUp(it.price);
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#res .bar i').forEach(b=>b.style.width=b.dataset.w+'%')));
@@ -570,12 +587,12 @@ function drawSkills(){
   $('spFree').textContent=f;$('spWord').textContent=pts(f)+' навыков';
   $('skList').innerHTML=SKILLS.map((s,i)=>{
     const l=sk[s.k],max=s.cost.length,c=s.cost[l],can=l<max&&f>=c;
+    const info=(l?`<p class="sk-now">Сейчас: <b>${s.lv[l]}</b></p>`:'')+(l<max?`<p class="sk-now">Следующий уровень: <b>${s.lv[l+1]}</b></p>`:'');
     return `<div class="sk"><div class="sk-h"><span class="sk-i">${s.icon}</span><b>${s.name}</b><span class="pips">${s.cost.map((_,j)=>`<i class="${j<l?'d':''}"></i>`).join('')}</span></div>
-      <p class="sk-a">${s.about}</p>
-      <p class="sk-now">Сейчас: <b>${s.lv[l]}</b>${l<max?` · дальше: ${s.lv[l+1]}`:''}</p>
-      <button class="btn ${can?'or':'gh'}" data-s="${i}" ${can?'':'disabled'}>${l>=max?'Максимум':`Прокачать · ${c} ${pts(c)}`}</button></div>`}).join('');
+      <p class="sk-a">${s.about}</p>${info}
+      <button class="btn ${can?'or':'gh'}" data-s="${i}" ${can?'':'disabled'}>${l>=max?'Максимум':`${l?'Прокачать':'Добавить'} · ${c} ${pts(c)}`}</button></div>`}).join('');
 }
-$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();toast(`${s.name}: ${s.lv[sk[s.k]]}`)});
+$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();toast(`${s.name}: ${sk[s.k]} уровень`)});
 $('skBtn').addEventListener('click',()=>{drawSkills();show('s-skills')});
 
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)start(+b.dataset.c)});
