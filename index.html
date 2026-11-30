@@ -429,8 +429,6 @@ const XP_STEP=300,START_SP=1,SP_LEVEL=1,SP_CAT=2;
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
   about:'Показывает коридор, в котором точно лежит цена. Чем выше уровень, тем он уже. 100% — это реальная цена лота.'},
- {k:'market',name:'Знаток рынка',icon:'⇅',cost:[2,3],lv:['','сравнение с одним лотом этапа','цена между двумя ближайшими лотами'],
-  about:'Сравнивает лот с другими лотами этого этапа: какой дороже, какой дешевле и сколько они стоят.'},
  {k:'second',name:'Второй шанс',icon:'↻',cost:[2,3],lv:['','подсказка «цена выше» или «ниже»','«выше» или «ниже» и во сколько раз'],
   about:'После первого ответа подсказывает, в какую сторону вы ошиблись, и даёт ответить ещё раз.'},
  {k:'luck',name:'Азарт',icon:'✦',cost:[1,2,3],lv:['','+10% GTP за ответ','+25% GTP за ответ','+50% GTP за ответ'],
@@ -450,7 +448,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let done=ld('gtp2-done',{})||{};
 let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыши минус ставки)
 let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
-let sk=Object.assign({sense:0,market:0,second:0,luck:0},ld('gtp2-skills',{}));
+let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
 const charLv=()=>1+Math.floor(peak/XP_STEP);
@@ -508,16 +506,6 @@ function round(){
     const [A,B]=SENSE[sk.sense],u=.15+.7*seed(it.id),r=Math.exp(u*Math.log(1/A)+(1-u)*Math.log(1/B));
     const lo=Math.min(p,nice(p*A*r)),hi=Math.max(p,nice(p*B*r));
     hints.push(`<b>Чутьё:</b> цена от ${short(lo)} до ${short(hi)} ₽`);
-  }
-  if(sk.market){
-    const o=C.list.filter(x=>x!==it).sort((x,y)=>x.price-y.price);
-    if(sk.market>1){
-      const lo=o.filter(x=>x.price<=p).pop(),hi=o.find(x=>x.price>p);
-      hints.push(`<b>Знаток рынка:</b> `+[lo&&`дороже, чем ${esc(nm(lo,C))} (${short(lo.price)} ₽)`,hi&&`дешевле, чем ${esc(nm(hi,C))} (${short(hi.price)} ₽)`].filter(Boolean).join(', но '));
-    }else{
-      const x=o[Math.floor(seed('m'+it.id)*o.length)];
-      hints.push(`<b>Знаток рынка:</b> ${x.price<p?'дороже':'дешевле'}, чем ${esc(nm(x,C))} (${short(x.price)} ₽)`);
-    }
   }
   $('hints').innerHTML=hints.map(h=>`<span>${h}</span>`).join('');$('hints').hidden=!hints.length;
   $('scale').innerHTML=C.range[2].map(t=>`<span>${t}</span>`).join('');
