@@ -319,6 +319,21 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px -14px -14px;padding:8px 4px 10px;position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(11,6,4,0),#0b0604 14px)}
 .tabs button{gap:6px;padding:0 6px;font-size:12px;line-height:1.1;white-space:normal;text-align:left}
 .tabs svg{width:18px;height:18px}
+
+/* v7: профиль — ранг и навыки */
+#rankCard[hidden],#pfRank[hidden],#pfSkills[hidden]{display:none}
+#prof:not([hidden]){display:flex;flex-direction:column}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(26,12,6,.75);margin:0 0 12px}
+.subtabs button{all:unset;cursor:pointer;text-align:center;padding:8px 0;border-radius:10px;font-weight:800;font-size:14px;color:var(--mute)}
+.subtabs button[aria-pressed=true]{background:var(--ink);color:#140600}
+.subtabs button span{font-weight:700;opacity:.7}
+.pfrank{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0}
+.pfrank .l{font-size:13px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.pfrank b{font-family:"Playfair Display",serif;font-style:italic;font-weight:900;font-size:46px;line-height:1.05;color:var(--or2);text-shadow:0 0 40px rgba(255,110,20,.6);margin:2px 0 6px}
+.portrait{flex:1;width:100%;min-height:170px;display:flex;justify-content:center;align-items:flex-end}
+.portrait svg{height:100%;max-height:300px;width:auto;max-width:100%}
+.pfrank .meter{width:100%;margin:10px 0 6px}
+.pfrank .small{margin:0}
 </style>
 </head>
 <body>
@@ -334,9 +349,15 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
     </div>
     <div class="cats" id="cats"></div>
     <div id="prof" hidden>
-      <div class="pstats"><div><b id="pfXp">0</b><span>XP</span></div><div><b id="pfStages">0</b><span>этапов пройдено</span></div></div>
-      <div class="sp"><b id="spFree">0</b><span id="spWord">SP и ESP — очки навыков</span></div>
-      <div id="skList"></div>
+      <div class="subtabs" id="pfTabs"><button type="button" data-p="rank" aria-pressed="true">Ранг</button><button type="button" data-p="skills" aria-pressed="false">Навыки <span id="pfSp"></span></button></div>
+      <div id="pfRank" class="pfrank">
+        <span class="l">Ваш ранг</span>
+        <b id="pfName">Tiro</b>
+        <div class="portrait" id="pfPic"></div>
+        <div class="meter"><i id="pfBar" style="width:0"></i></div>
+        <p class="small" id="pfNext"></p>
+      </div>
+      <div id="pfSkills" hidden><div id="skList"></div></div>
     </div>
     <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
     <p class="extNote" id="mainNote">Основные этапы дают XP за каждый ответ: чем точнее цена, тем больше XP.</p>
@@ -507,6 +528,7 @@ ALL.forEach(c=>c.list.forEach(x=>{x.site=c.site;x.photo=c.photo;x.fit=c.fit}));
 const XP_STEP=700,START_SP=1,SP_LEVEL=1,MAX_LV=4;
 /* названия рангов: латынь — новичок, оценщик, знаток, меценат */
 const LVN=['Tiro','Aestimator','Peritus','Maecenas'];
+const PICS=["<svg viewBox=\"0 0 300 330\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"rg1\" cx=\".5\" cy=\".45\" r=\".55\"><stop offset=\"0\" stop-color=\"#ff8a1f\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#ff4d00\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"#ff4d00\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"150\" cy=\"165\" r=\"150\" fill=\"url(#rg1)\"/><path d=\"M84 236c-6-60 20-120 66-120s72 60 66 120Z\" fill=\"#e2520f\"/><path d=\"M48 330C48 258 92 228 150 228s102 30 102 102Z\" fill=\"#ff6a1a\"/><path d=\"M92 250c10-14 26-22 58-22s48 8 58 22l-20 6c-8-8-20-12-38-12s-30 4-38 12Z\" fill=\"#e2520f\"/><path d=\"M138 236v34M162 236v34\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"138\" cy=\"272\" r=\"4\" fill=\"#fff\"/><circle cx=\"162\" cy=\"272\" r=\"4\" fill=\"#fff\"/><path d=\"M110 300h80\" stroke=\"#e2520f\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M132 196h36v40c-6 8-30 8-36 0Z\" fill=\"#d99d78\"/><circle cx=\"97\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><circle cx=\"203\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><ellipse cx=\"150\" cy=\"148\" rx=\"53\" ry=\"60\" fill=\"#f1c3a0\"/><path d=\"M97 140c-2-40 26-62 55-62 34 0 54 22 51 60-8-10-14-24-16-34-10 12-30 18-50 14 4-6 6-10 6-16-14 10-30 20-46 38Z\" fill=\"#5a3320\"/><circle cx=\"131\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"169\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"133\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"171\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"118\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><circle cx=\"182\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><path d=\"M122 140q9-6 18 0M160 140q9-6 18 0\" stroke=\"#5a3320\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M136 180q14 14 28 0\" stroke=\"#2a1810\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "<svg viewBox=\"0 0 300 330\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"rg2\" cx=\".5\" cy=\".45\" r=\".55\"><stop offset=\"0\" stop-color=\"#ff8a1f\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#ff4d00\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"#ff4d00\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"150\" cy=\"165\" r=\"150\" fill=\"url(#rg2)\"/><path d=\"M48 330C48 258 92 228 150 228s102 30 102 102Z\" fill=\"#7a4a2a\"/><path d=\"M150 232l-24 98h48Z\" fill=\"#fff6ee\"/><path d=\"M138 238l12 10 12-10-4 16h-16Z\" fill=\"#ff6a1a\"/><path d=\"M126 232c8 6 16 10 24 10s16-4 24-10l-2 98h-44Z\" fill=\"none\"/><circle cx=\"150\" cy=\"276\" r=\"4\" fill=\"#3a2010\"/><circle cx=\"150\" cy=\"300\" r=\"4\" fill=\"#3a2010\"/><path d=\"M200 262l26 8-6 34-28-6Z\" fill=\"#ffd9a8\"/><circle cx=\"214\" cy=\"272\" r=\"3\" fill=\"#7a4a2a\"/><path d=\"M212 270q-10-14-26-10\" stroke=\"#ffd9a8\" stroke-width=\"2\" fill=\"none\"/><path d=\"M132 196h36v40c-6 8-30 8-36 0Z\" fill=\"#d99d78\"/><circle cx=\"97\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><circle cx=\"203\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><ellipse cx=\"150\" cy=\"148\" rx=\"53\" ry=\"60\" fill=\"#f1c3a0\"/><path d=\"M96 138c0-44 26-64 56-64 32 0 54 20 52 58-20-6-40-22-50-40-6 20-30 38-58 46Z\" fill=\"#2e1d14\"/><circle cx=\"131\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"169\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"133\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"171\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"118\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><circle cx=\"182\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><circle cx=\"131\" cy=\"152\" r=\"15\" fill=\"none\" stroke=\"#2a1810\" stroke-width=\"3.5\"/><circle cx=\"169\" cy=\"152\" r=\"15\" fill=\"none\" stroke=\"#2a1810\" stroke-width=\"3.5\"/><path d=\"M146 152h8\" stroke=\"#2a1810\" stroke-width=\"3.5\"/><circle cx=\"169\" cy=\"152\" r=\"15\" fill=\"#bfe3ff\" opacity=\".25\"/><path d=\"M184 156q24 20 14 60\" stroke=\"#c9a24a\" stroke-width=\"2.5\" fill=\"none\"/><path d=\"M140 182q10 6 20 0\" stroke=\"#2a1810\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M120 134q10-6 20-2M160 132q10-4 20 2\" stroke=\"#2e1d14\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "<svg viewBox=\"0 0 300 330\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"rg3\" cx=\".5\" cy=\".45\" r=\".55\"><stop offset=\"0\" stop-color=\"#ff8a1f\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#ff4d00\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"#ff4d00\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"150\" cy=\"165\" r=\"150\" fill=\"url(#rg3)\"/><path d=\"M48 330C48 258 92 228 150 228s102 30 102 102Z\" fill=\"#1d1d26\"/><path d=\"M150 230l-30 100h60Z\" fill=\"#f4f4f6\"/><path d=\"M150 244l-9 10 9 60 9-60Z\" fill=\"#ff5a0a\"/><path d=\"M142 236l8 8 8-8\" fill=\"#ff5a0a\"/><path d=\"M120 236l30 40 30-40 8 6-38 88-38-88Z\" fill=\"#2b2b38\"/><rect x=\"192\" y=\"276\" width=\"20\" height=\"5\" rx=\"2\" fill=\"#f4f4f6\"/><path d=\"M132 196h36v40c-6 8-30 8-36 0Z\" fill=\"#d99d78\"/><circle cx=\"97\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><circle cx=\"203\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><ellipse cx=\"150\" cy=\"148\" rx=\"53\" ry=\"60\" fill=\"#f1c3a0\"/><path d=\"M96 140c-4-48 22-70 56-70 36 0 58 22 52 66-6-20-20-34-52-34-24 0-46 12-56 38Z\" fill=\"#6b6b75\"/><path d=\"M104 160c0 50 26 74 46 74s46-24 46-74c-6 14-12 26-22 32-8-6-16-8-24-8s-16 2-24 8c-10-6-16-18-22-32Z\" fill=\"#7d7d88\"/><circle cx=\"131\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"169\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"133\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"171\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"118\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><circle cx=\"182\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><rect x=\"114\" y=\"140\" width=\"34\" height=\"22\" rx=\"6\" fill=\"none\" stroke=\"#111\" stroke-width=\"3.5\"/><rect x=\"152\" y=\"140\" width=\"34\" height=\"22\" rx=\"6\" fill=\"none\" stroke=\"#111\" stroke-width=\"3.5\"/><path d=\"M148 150h4\" stroke=\"#111\" stroke-width=\"3.5\"/><path d=\"M118 130q12-8 26-2M156 128q14-6 26 2\" stroke=\"#55555e\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M138 196q12 6 24 0\" stroke=\"#4a2a1e\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "<svg viewBox=\"0 0 300 330\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"rg4\" cx=\".5\" cy=\".45\" r=\".55\"><stop offset=\"0\" stop-color=\"#ff8a1f\" stop-opacity=\".9\"/><stop offset=\".7\" stop-color=\"#ff4d00\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"#ff4d00\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"150\" cy=\"165\" r=\"150\" fill=\"url(#rg4)\"/><path d=\"M48 330C48 258 92 228 150 228s102 30 102 102Z\" fill=\"#8e1b3a\"/><path d=\"M60 330c10-50 40-92 90-100 30 10 60 40 70 100Z\" fill=\"#a8234a\"/><path d=\"M96 262c30 30 70 50 120 60\" stroke=\"#f0c75a\" stroke-width=\"8\" fill=\"none\"/><path d=\"M110 248q40 30 96 0\" stroke=\"#f0c75a\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"150\" cy=\"268\" r=\"10\" fill=\"#f0c75a\"/><circle cx=\"150\" cy=\"268\" r=\"5\" fill=\"#d14c1c\"/><path d=\"M200 300c0-16 8-26 20-26s20 10 20 26c0 10-8 16-20 16s-20-6-20-16Z\" fill=\"#f0c75a\"/><rect x=\"214\" y=\"314\" width=\"12\" height=\"16\" fill=\"#f0c75a\"/><path d=\"M132 196h36v40c-6 8-30 8-36 0Z\" fill=\"#d99d78\"/><circle cx=\"97\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><circle cx=\"203\" cy=\"154\" r=\"11\" fill=\"#d99d78\"/><ellipse cx=\"150\" cy=\"148\" rx=\"53\" ry=\"60\" fill=\"#f1c3a0\"/><path d=\"M98 150c-4-44 22-66 52-66s56 22 52 66c-4-12-10-22-18-28-10 6-22 8-34 8s-24-2-34-8c-8 6-14 16-18 28Z\" fill=\"#e8e6e2\"/><path d=\"M104 168c0 46 24 72 46 72s46-26 46-72c-8 12-16 22-28 26-6-4-12-6-18-6s-12 2-18 6c-12-4-20-14-28-26Z\" fill=\"#f2f0ec\"/><circle cx=\"131\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"169\" cy=\"152\" r=\"5.5\" fill=\"#2a1810\"/><circle cx=\"133\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"171\" cy=\"150\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"118\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><circle cx=\"182\" cy=\"172\" r=\"8\" fill=\"#f08a7a\" opacity=\".35\"/><path d=\"M134 194q16 6 32 0\" stroke=\"#7a5a50\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M120 136q12-6 22-2M158 134q12-4 22 2\" stroke=\"#cfcac2\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"118\" rx=\"10\" ry=\"5\" transform=\"rotate(-50 100 118)\" fill=\"#f0c75a\"/><ellipse cx=\"108\" cy=\"104\" rx=\"10\" ry=\"5\" transform=\"rotate(-35 108 104)\" fill=\"#f0c75a\"/><ellipse cx=\"120\" cy=\"92\" rx=\"10\" ry=\"5\" transform=\"rotate(-20 120 92)\" fill=\"#f0c75a\"/><ellipse cx=\"134\" cy=\"86\" rx=\"10\" ry=\"5\" transform=\"rotate(-8 134 86)\" fill=\"#f0c75a\"/><ellipse cx=\"166\" cy=\"86\" rx=\"10\" ry=\"5\" transform=\"rotate(8 166 86)\" fill=\"#f0c75a\"/><ellipse cx=\"180\" cy=\"92\" rx=\"10\" ry=\"5\" transform=\"rotate(20 180 92)\" fill=\"#f0c75a\"/><ellipse cx=\"192\" cy=\"104\" rx=\"10\" ry=\"5\" transform=\"rotate(35 192 104)\" fill=\"#f0c75a\"/><ellipse cx=\"200\" cy=\"118\" rx=\"10\" ry=\"5\" transform=\"rotate(50 200 118)\" fill=\"#f0c75a\"/></svg>"];
 /* Навыки: lv — уровни, cost — цена каждого уровня в очках навыков */
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
@@ -564,7 +586,8 @@ function drawHome(){
   const u=levelNow(),ext=tab==='ext',pf=tab==='prof';
   $('homeTitle').innerHTML=TITLES[tab];
   $('cats').hidden=pf;$('prof').hidden=!pf;$('rankCard').classList.toggle('big',pf);
-  if(pf){drawSkills();$('pfXp').textContent=rub(gtp);$('pfStages').textContent=ALL.filter(c=>!left(c).length).length}
+  $('rankCard').hidden=pf;
+  if(pf){drawSkills();const L2=charLv();$('pfName').textContent=LVN[L2-1];$('pfPic').innerHTML=PICS[L2-1];$('pfBar').style.width=$('chBar').style.width;$('pfNext').textContent=$('chNext').textContent;$('pfSp').textContent='· '+spFree()+' SP';$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
   const show=ext?EXTS.map((_,i)=>CATS.length+i):u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=ALL[j],all=c.list.length,n=all-left(c).length,lock=!c.ext&&j>u,fin=n===all,t=c.list[c.th];
@@ -575,7 +598,8 @@ function drawHome(){
   $('mainNote').hidden=tab!=='main';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 }
-let tab='main';
+let tab='main',pfTab='rank';
+$('pfTabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pfTab=b.dataset.p;drawHome()});
 const TITLES={main:'Угадывайте цены предметов, получайте XP за&nbsp;прохождение основных этапов, повышайте свой ранг, чтобы получить эксклюзивные награды SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;drawHome()});
 function bump(){const p=$('hdrPts');p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
@@ -668,7 +692,7 @@ function final(){
 /* Навыки */
 function drawSkills(){
   const f=spFree();
-  $('spFree').textContent=f;$('spWord').textContent='SP и ESP — очки навыков';
+  
   $('skList').innerHTML=SKILLS.map((s,i)=>{
     const l=sk[s.k],max=s.cost.length,c=s.cost[l],can=l<max&&f>=c;
     const info=(l?`<p class="sk-now">Сейчас: <b>${s.lv[l]}</b></p>`:'')+(l<max?`<p class="sk-now">Следующий уровень: <b>${s.lv[l+1]}</b></p>`:'');
@@ -676,7 +700,7 @@ function drawSkills(){
       <p class="sk-a">${s.about}</p>${info}
       <button class="btn ${can?'or':'gh'}" data-s="${i}" ${can?'':'disabled'}>${l>=max?'Максимум':`${l?'Прокачать':'Добавить'} · ${c} SP`}</button></div>`}).join('');
 }
-$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();toast(`${s.name}: ${sk[s.k]} уровень`)});
+$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();if($('s-setup').classList.contains('on'))drawHome();toast(`${s.name}: ${sk[s.k]} уровень`)});
 
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)start(+b.dataset.c)});
 const home=()=>{drawHome();show('s-setup')};
