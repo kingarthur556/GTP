@@ -299,8 +299,8 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
   </section>
 
   <section class="scr" id="s-skills">
-    <div class="sp"><span class="l">Свободно</span><b id="spFree">0</b><span id="spWord">очков навыков</span></div>
-    <p class="small spn">+1 SP за каждый новый уровень (каждые 300 GTP) и +2 SP за каждый пройденный этап.</p>
+    <div class="sp"><b id="spFree">0</b><span id="spWord">очков навыков</span></div>
+    <p class="small spn">+1 SP за каждый новый уровень и +2 SP за каждый пройденный этап. Первый уровень стоит 300 GTP, каждый следующий — на 30% больше.</p>
     <div id="skList"></div>
   </section>
 
@@ -451,7 +451,10 @@ let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уро
 let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
-const charLv=()=>1+Math.floor(peak/XP_STEP);
+/* уровень N→N+1 стоит 300 GTP, каждый следующий на 30% дороже */
+const lvCost=n=>Math.round(XP_STEP*Math.pow(1.3,n-1)/10)*10;
+const lvStart=n=>{let t=0;for(let i=1;i<n;i++)t+=lvCost(i);return t};
+const charLv=()=>{let n=1;while(peak>=lvStart(n+1))n++;return n};
 const catsDone=()=>CATS.filter(c=>!c.list.some(x=>!done[x.id])).length;
 const spent=()=>SKILLS.reduce((a,s)=>a+s.cost.slice(0,sk[s.k]).reduce((x,y)=>x+y,0),0);
 const spFree=()=>START_SP+SP_LEVEL*(charLv()-1)+SP_CAT*catsDone()-spent();
@@ -470,9 +473,9 @@ function hdr(){$('hdrNum').textContent=rub(gtp)}
 
 function drawHome(){
   hdr();
-  const L=charLv(),need=Math.max(1,L*XP_STEP-gtp),into=XP_STEP-Math.min(XP_STEP,need),f=spFree();
+  const L=charLv(),step=lvCost(L),need=Math.max(1,lvStart(L+1)-gtp),into=step-Math.min(step,need),f=spFree();
   $('chLv').textContent=L;
-  $('chBar').style.width=Math.max(2,into/XP_STEP*100)+'%';
+  $('chBar').style.width=Math.max(2,into/step*100)+'%';
   $('chNext').textContent=`До ${L+1} уровня осталось ${rub(need)} GTP`;
   $('skBadge').textContent=f;$('skBadge').hidden=f<=0;
   const u=levelNow(),show=u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
