@@ -288,23 +288,19 @@ header{flex-shrink:0}
 <main class="wrap">
   <section class="scr on" id="s-setup">
     <h1>Попробуйте угадать<br>цену товара</h1>
-    <div class="stat">
-      <div class="st-top"><div><span class="l">Рейтинг GTP</span><span class="n" id="homeNum">0</span></div><div class="rk"><span class="l">Ранг</span><span class="n" id="rankName"></span></div></div>
-      <div class="meter"><i id="rankBar" style="width:0"></i></div><p class="small" id="rankNext"></p>
-    </div>
     <button type="button" class="hero" id="skBtn">
-      <span class="hl"><span class="l">Персонаж</span><b><span id="chLv">1</span> уровень</b></span>
+      <span class="hl"><b>Уровень <span id="chLv">1</span></b></span>
       <span class="hm"><span class="meter"><i id="chBar" style="width:0"></i></span><span class="small" id="chNext"></span></span>
       <span class="hb">Навыки<i id="skBadge" hidden>0</i></span>
     </button>
     <div class="cats" id="cats"></div>
-    <p class="allDone" id="allDone" hidden>Все уровни пройдены. Скоро добавим новые.</p>
+    <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
     <p class="rules">За каждый % точности: до 25% — 1 GTP, 25–50% — 2, 50–75% — 3, 75–100% — 4</p>
   </section>
 
   <section class="scr" id="s-skills">
     <div class="sp"><span class="l">Свободно</span><b id="spFree">0</b><span id="spWord">очков навыков</span></div>
-    <p class="small spn">Очко навыков даётся за каждый новый уровень персонажа — каждые 300 заработанных GTP.</p>
+    <p class="small spn">+1 очко навыков за каждый новый уровень (каждые 300 GTP) и +2 очка за каждый пройденный этап.</p>
     <div id="skList"></div>
   </section>
 
@@ -427,9 +423,8 @@ HOUSES.forEach((x,i)=>{x.id='h'+i});
 CATS.forEach(c=>c.list.forEach(x=>{x.site=c.site;x.photo=c.photo;x.fit=c.fit}));
 
 /* Рейтинг GTP и ранги */
-const RANKS=[[0,'D'],[1000,'C'],[3000,'B'],[6000,'A']];
 /* Персонаж: уровень растёт от всех заработанных GTP */
-const XP_STEP=300,START_SP=1;
+const XP_STEP=300,START_SP=1,SP_LEVEL=1,SP_CAT=2;
 /* Навыки: lv — уровни, cost — цена каждого уровня в очках навыков */
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['Не изучено','Коридор цены ×16','Коридор цены ×6','Коридор цены ×2,5'],
@@ -453,14 +448,15 @@ const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 let done=ld('gtp2-done',{})||{};
-let rating=+ld('gtp2-rating',0)||0;      // рейтинг GTP (минус ставки)
-let xp=+ld('gtp2-xp',0)||0;              // все заработанные GTP — опыт персонажа
+let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыши минус ставки)
+let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
 let sk=Object.assign({sense:0,digits:0,save:0,luck:0},ld('gtp2-skills',{}));
-const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',rating);sv('gtp2-xp',xp);sv('gtp2-skills',sk)};
+const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
-const charLv=()=>1+Math.floor(xp/XP_STEP);
+const charLv=()=>1+Math.floor(peak/XP_STEP);
+const catsDone=()=>CATS.filter(c=>!c.list.some(x=>!done[x.id])).length;
 const spent=()=>SKILLS.reduce((a,s)=>a+s.cost.slice(0,sk[s.k]).reduce((x,y)=>x+y,0),0);
-const spFree=()=>START_SP+charLv()-1-spent();
+const spFree=()=>START_SP+SP_LEVEL*(charLv()-1)+SP_CAT*catsDone()-spent();
 const ask=()=>ASKS[sk.save];
 const tier=a=>a<25?1:a<50?2:a<75?3:4;
 
@@ -471,26 +467,21 @@ const nice=v=>{const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(v))-1));retu
 const left=c=>c.list.filter(x=>!done[x.id]);
 const levelNow=()=>{const i=CATS.findIndex(c=>left(c).length>0);return i<0?CATS.length:i};
 
-function rankOf(e){let i=0;RANKS.forEach((r,j)=>{if(e>=r[0])i=j});return i}
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
-function hdr(){$('hdrNum').textContent=rub(rating)}
+function hdr(){$('hdrNum').textContent=rub(gtp)}
 
 function drawHome(){
-  $('homeNum').textContent=rub(rating);hdr();
-  const i=rankOf(rating),nx=RANKS[i+1];
-  $('rankName').textContent=RANKS[i][1];
-  if(nx){const p=(rating-RANKS[i][0])/(nx[0]-RANKS[i][0])*100;$('rankBar').style.width=Math.max(2,p)+'%';$('rankNext').textContent=`До ранга ${nx[1]} осталось ${rub(nx[0]-rating)} GTP`}
-  else{$('rankBar').style.width='100%';$('rankNext').textContent='Высший ранг'}
-  const L=charLv(),into=xp-(L-1)*XP_STEP,f=spFree();
+  hdr();
+  const L=charLv(),need=Math.max(1,L*XP_STEP-gtp),into=XP_STEP-Math.min(XP_STEP,need),f=spFree();
   $('chLv').textContent=L;
   $('chBar').style.width=Math.max(2,into/XP_STEP*100)+'%';
-  $('chNext').textContent=`До ${L+1} уровня ${rub(XP_STEP-into)} GTP`;
+  $('chNext').textContent=`До ${L+1} уровня осталось ${rub(need)} GTP`;
   $('skBadge').textContent=f;$('skBadge').hidden=f<=0;
   const u=levelNow(),show=u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=CATS[j],all=c.list.length,n=all-left(c).length,lock=j>u,fin=n===all,t=c.list[c.th];
-    const st=fin?'Пройдено':lock?`Откроется после уровня ${j}`:n?`${n} из ${all}`:`${all} ${lots(all)}`;
-    return `<button type="button" class="catb${fin?' fin':''}${lock?' lock':''}" data-c="${j}" ${fin||lock?'disabled':''}><span class="th${c.photo?'':' obj'}"><img src="${esc(t.img)}" alt="">${lock?'<i class="lk" aria-hidden="true"></i>':''}</span><span class="lvn">Уровень ${j+1}</span><b>${c.name}</b><small>${st}</small></button>`}).join('');
+    const st=fin?'Пройдено':lock?`Откроется после этапа ${j}`:n?`${n} из ${all}`:`${all} ${lots(all)}`;
+    return `<button type="button" class="catb${fin?' fin':''}${lock?' lock':''}" data-c="${j}" ${fin||lock?'disabled':''}><span class="th${c.photo?'':' obj'}"><img src="${esc(t.img)}" alt="">${lock?'<i class="lk" aria-hidden="true"></i>':''}</span><span class="lvn">Этап ${j+1}</span><b>${c.name}</b><small>${st}</small></button>`}).join('');
   $('allDone').hidden=u<CATS.length;
 }
 function bump(){const p=$('hdrPts');p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
@@ -539,9 +530,9 @@ const acc=(g,p)=>Math.max(0,Math.round(100-errPct(g,p)));
 function ratio(g,p){const e=Math.round(errPct(g,p));return e===0?'точно в цену':`на ${rub(e)}% ${g>p?'дороже':'дешевле'} реальной цены`}
 
 function reveal(g){
-  const it=deck[idx],a=acc(g,it.price),gain=Math.round(a*tier(a)*(1+LUCK[sk.luck])),fee=Math.min(ask(),rating);
-  const r0=rankOf(rating),l0=charLv();
-  rating+=gain-fee;xp+=gain;done[it.id]={g,pts:gain};save();bump();
+  const it=deck[idx],a=acc(g,it.price),gain=Math.round(a*tier(a)*(1+LUCK[sk.luck])),fee=Math.min(ask(),gtp);
+  const l0=charLv();
+  gtp+=gain-fee;peak=Math.max(peak,gtp);done[it.id]={g,pts:gain};save();bump();
   slab($('slab2'),it);
   $('rvTitle').textContent=`${it.brand} · ${it.cat}`;
   $('rvMeta').innerHTML=`<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.site)}</a>`;
@@ -550,8 +541,8 @@ function reveal(g){
   show('s-reveal');countUp(it.price);
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#res .bar i').forEach(b=>b.style.width=b.dataset.w+'%')));
   const msgs=[];
-  if(charLv()>l0)msgs.push(`Уровень персонажа ${charLv()}! +${charLv()-l0} ${pts(charLv()-l0)} навыков`);
-  const r1=rankOf(rating);if(r1>r0)msgs.push(`Новый ранг: ${RANKS[r1][1]}!`);
+  if(charLv()>l0){const n=SP_LEVEL*(charLv()-l0);msgs.push(`Уровень ${charLv()}! +${n} ${pts(n)} навыков`)}
+  if(!left(C).length)msgs.push(`Этап пройден! +${SP_CAT} ${pts(SP_CAT)} навыков`);
   if(msgs.length)setTimeout(()=>toast(msgs.join(' · ')),1300);
 }
 function countUp(target){
@@ -563,14 +554,14 @@ $('nextBtn').addEventListener('click',()=>{idx++;if(idx<deck.length)round();else
 
 function final(){
   const l=C.list.filter(x=>done[x.id]),j=CATS.indexOf(C);
-  $('finCat').textContent=`Уровень ${j+1} · ${C.name}`;
+  $('finCat').textContent=`Этап ${j+1} · ${C.name}`;
   $('total').textContent='+'+rub(l.reduce((a,x)=>a+done[x.id].pts,0));
-  $('maxTxt').textContent=`GTP за уровень`;
+  $('maxTxt').textContent=`GTP за этап`;
   $('recap').innerHTML=l.map(it=>`<tr><td><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.brand)}, ${esc(it.cat)}</a></td><td class="num">${rub(it.price)} ₽</td><td class="num">${rub(done[it.id].g)} ₽</td></tr>`).join('');
   const nx=CATS[j+1];
-  $('homeBtn').textContent=nx&&!left(C).length?`Уровень ${j+2}: ${nx.name} →`:'На главную';
+  $('homeBtn').textContent=nx&&!left(C).length?`Этап ${j+2}: ${nx.name} →`:'На главную';
   show('s-final');
-  if(nx&&!left(C).length)setTimeout(()=>toast(`Открыт уровень ${j+2}: ${nx.name}`),500);
+  if(nx&&!left(C).length)setTimeout(()=>toast(`Открыт этап ${j+2}: ${nx.name}`),500);
 }
 
 /* Навыки */
