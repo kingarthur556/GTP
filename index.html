@@ -292,6 +292,7 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
 .tabs button{flex-direction:row;justify-content:center;gap:8px;padding:0 10px;height:44px;font-size:13px;min-width:0;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:rgba(26,12,6,.85);white-space:nowrap}
 .tabs button[aria-pressed=true]{border-color:transparent}
 .tabs svg{width:20px;height:20px;stroke-width:2;flex:none}
+.sp{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -308,16 +309,16 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
     </button>
     <div class="cats" id="cats"></div>
     <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
+    <p class="extNote" id="mainNote">Основные этапы дают XP за каждый ответ: чем точнее цена, тем больше XP.</p>
     <p class="extNote" id="extNote" hidden>Внешние этапы не дают XP. Пройдите этап со средней точностью от 50% — получите 1 SP, от 80% — 2 SP.</p>
-    <nav class="tabs" id="tabs" aria-label="Задания">
-      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>Основные задания</button>
-      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Внешние задания</button>
+    <nav class="tabs" id="tabs" aria-label="Этапы">
+      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>Основные этапы</button>
+      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Внешние этапы</button>
     </nav>
   </section>
 
   <section class="scr" id="s-skills">
     <div class="sp"><b id="spFree">0</b><span id="spWord">очков навыков</span></div>
-    <p class="small spn">+1 SP за каждый новый уровень и 1–2 SP за внешний этап. Первый уровень стоит 300 XP, каждый следующий — на 40% больше. Всего 11 уровней.</p>
     <div id="skList"></div>
   </section>
 
@@ -541,6 +542,7 @@ function drawHome(){
     return `<button type="button" class="catb${fin?' fin':''}${lock?' lock':''}" data-c="${j}" ${fin||lock?'disabled':''}><span class="th${c.photo?'':' obj'}"><img src="${esc(t.img)}" alt="">${lock?'<i class="lk" aria-hidden="true"></i>':''}</span><span class="lvn">${c.ext?'Внешний этап':`Этап ${j+1}`}</span><b>${c.name}</b><small>${st}</small></button>`}).join('');
   $('allDone').hidden=ext||u<CATS.length;
   $('extNote').hidden=!ext;
+  $('mainNote').hidden=ext;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 }
 let tab='main';
