@@ -491,7 +491,7 @@ ALL.forEach(c=>c.list.forEach(x=>{x.site=c.site;x.photo=c.photo;x.fit=c.fit}));
 
 /* Рейтинг GTP и ранги */
 /* Персонаж: уровень растёт от всех заработанных GTP */
-const XP_STEP=300,START_SP=1,SP_LEVEL=1,MAX_LV=11;
+const XP_STEP=700,START_SP=1,SP_LEVEL=1,MAX_LV=4;
 /* Навыки: lv — уровни, cost — цена каждого уровня в очках навыков */
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
@@ -518,7 +518,7 @@ let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уро
 let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
-/* уровень N→N+1 стоит 300 XP, каждый следующий на 40% дороже */
+/* уровень N→N+1 стоит 700 XP, каждый следующий на 40% дороже, всего 4 уровня */
 const lvCost=n=>Math.round(XP_STEP*Math.pow(1.4,n-1)/10)*10;
 const lvStart=n=>{let t=0;for(let i=1;i<n;i++)t+=lvCost(i);return t};
 const charLv=()=>{let n=1;while(n<MAX_LV&&peak>=lvStart(n+1))n++;return n};
