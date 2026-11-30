@@ -306,6 +306,19 @@ button:focus,a:focus,input:focus{outline:none}
 .btn.gh:hover{box-shadow:none}
 .hero:hover,.hero:focus-visible{border-color:var(--line)}
 header button:hover,header button:focus-visible{border-color:var(--line)}
+
+/* v6: профиль и три вкладки */
+#rankCard{cursor:default;grid-template-columns:1fr;grid-template-areas:"a" "b";gap:6px}
+#rankCard .hl{display:flex;align-items:baseline;gap:10px}
+#rankCard .hl b{font-size:22px;font-family:"Playfair Display",serif;font-style:italic;color:var(--or2);letter-spacing:0}
+#prof[hidden],#cats[hidden]{display:none}
+#prof{flex:1}
+.pstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.pstats div{border:1px solid var(--line);border-radius:18px;background:rgba(26,12,6,.75);padding:12px 14px;display:grid}
+.pstats b{font-size:30px;letter-spacing:-.03em;line-height:1.05}.pstats span{font-size:13px;color:var(--mute);font-weight:700}
+.tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px -14px -14px;padding:8px 4px 10px;position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(11,6,4,0),#0b0604 14px)}
+.tabs button{gap:6px;padding:0 6px;font-size:12px;line-height:1.1;white-space:normal;text-align:left}
+.tabs svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -314,25 +327,25 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 
 <main class="wrap">
   <section class="scr on" id="s-setup">
-    <h1>Угадывайте цены предметов, получайте XP за&nbsp;прохождение этапов. Получайте SP за&nbsp;прохождение внешних этапов и&nbsp;повышение уровня</h1>
-    <button type="button" class="hero" id="skBtn">
-      <span class="hl"><b>Уровень <span id="chLv">1</span></b></span>
+    <h1 id="homeTitle"></h1>
+    <div class="hero" id="rankCard">
+      <span class="hl"><span class="l">Ранг</span><b id="chLv">Tiro</b></span>
       <span class="hm"><span class="meter"><i id="chBar" style="width:0"></i></span><span class="small" id="chNext"></span></span>
-      <span class="hb">Навыки<i id="skBadge" hidden>0</i></span>
-    </button>
+    </div>
     <div class="cats" id="cats"></div>
+    <div id="prof" hidden>
+      <div class="pstats"><div><b id="pfXp">0</b><span>XP</span></div><div><b id="pfStages">0</b><span>этапов пройдено</span></div></div>
+      <div class="sp"><b id="spFree">0</b><span id="spWord">SP и ESP — очки навыков</span></div>
+      <div id="skList"></div>
+    </div>
     <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
     <p class="extNote" id="mainNote">Основные этапы дают XP за каждый ответ: чем точнее цена, тем больше XP.</p>
-    <p class="extNote" id="extNote" hidden>Внешние этапы не дают XP. Пройдите этап со средней точностью от 50% — получите 1 SP, от 80% — 2 SP.</p>
-    <nav class="tabs" id="tabs" aria-label="Этапы">
-      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg>Основные этапы</button>
-      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>Внешние этапы</button>
+    <p class="extNote" id="extNote" hidden>Внешние этапы не дают XP. Пройдите этап со средней точностью от 50% — получите 1 ESP, от 80% — 2 ESP.</p>
+    <nav class="tabs" id="tabs" aria-label="Разделы">
+      <button type="button" data-t="prof" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Профиль</span></button>
+      <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg><span>Основные этапы</span></button>
+      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Внешние этапы</span></button>
     </nav>
-  </section>
-
-  <section class="scr" id="s-skills">
-    <div class="sp"><b id="spFree">0</b><span id="spWord">SP — очки навыков</span></div>
-    <div id="skList"></div>
   </section>
 
   <section class="scr" id="s-play">
@@ -492,6 +505,8 @@ ALL.forEach(c=>c.list.forEach(x=>{x.site=c.site;x.photo=c.photo;x.fit=c.fit}));
 /* Рейтинг GTP и ранги */
 /* Персонаж: уровень растёт от всех заработанных GTP */
 const XP_STEP=700,START_SP=1,SP_LEVEL=1,MAX_LV=4;
+/* названия рангов: латынь — новичок, оценщик, знаток, меценат */
+const LVN=['Tiro','Aestimator','Peritus','Maecenas'];
 /* Навыки: lv — уровни, cost — цена каждого уровня в очках навыков */
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
@@ -538,27 +553,30 @@ const left=c=>c.list.filter(x=>!done[x.id]);
 const levelNow=()=>{const i=CATS.findIndex(c=>left(c).length>0);return i<0?CATS.length:i};
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
-function hdr(){const sp=$('s-skills').classList.contains('on');$('hdrNum').textContent=sp?spFree():rub(gtp);$('hdrUnit').textContent=sp?'SP':'XP'}
+function hdr(){const sp=false;$('hdrNum').textContent=sp?spFree():rub(gtp);$('hdrUnit').textContent=sp?'SP':'XP'}
 
 function drawHome(){
   hdr();
   const L=charLv(),mx=L>=MAX_LV,step=lvCost(L),need=Math.max(1,lvStart(L+1)-gtp),into=mx?step:step-Math.min(step,need),f=spFree();
-  $('chLv').textContent=L;
+  $('chLv').textContent=LVN[L-1];
   $('chBar').style.width=Math.max(2,into/step*100)+'%';
-  $('chNext').textContent=mx?'Максимальный уровень':`До ${L+1} уровня осталось ${rub(need)} XP`;
-  $('skBadge').textContent=f;$('skBadge').hidden=f<=0;
-  const u=levelNow(),ext=tab==='ext';
+  $('chNext').textContent=mx?'Высший ранг':`До ранга ${LVN[L]} осталось ${rub(need)} XP`;
+  const u=levelNow(),ext=tab==='ext',pf=tab==='prof';
+  $('homeTitle').innerHTML=TITLES[tab];
+  $('cats').hidden=pf;$('prof').hidden=!pf;$('rankCard').classList.toggle('big',pf);
+  if(pf){drawSkills();$('pfXp').textContent=rub(gtp);$('pfStages').textContent=ALL.filter(c=>!left(c).length).length}
   const show=ext?EXTS.map((_,i)=>CATS.length+i):u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=ALL[j],all=c.list.length,n=all-left(c).length,lock=!c.ext&&j>u,fin=n===all,t=c.list[c.th];
-    const st=fin?(c.ext?`Пройдено · +${extSP(c)} SP`:'Пройдено'):lock?`Откроется после этапа ${j}`:n?`${n} из ${all}`:`${all} ${lots(all)}`;
+    const st=fin?(c.ext?`Пройдено · +${extSP(c)} ESP`:'Пройдено'):lock?`Откроется после этапа ${j}`:n?`${n} из ${all}`:`${all} ${lots(all)}`;
     return `<button type="button" class="catb${fin?' fin':''}${lock?' lock':''}" data-c="${j}" ${fin||lock?'disabled':''}><span class="th${c.photo?'':' obj'}"><img src="${esc(t.img)}" alt="">${lock?'<i class="lk" aria-hidden="true"></i>':''}</span><span class="lvn">${c.ext?'Внешний этап':`Этап ${j+1}`}</span><b>${c.name}</b><small>${st}</small></button>`}).join('');
-  $('allDone').hidden=ext||u<CATS.length;
+  $('allDone').hidden=ext||pf||u<CATS.length;
   $('extNote').hidden=!ext;
-  $('mainNote').hidden=ext;
+  $('mainNote').hidden=tab!=='main';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 }
 let tab='main';
+const TITLES={main:'Угадывайте цены предметов, получайте XP за&nbsp;прохождение основных этапов, повышайте свой ранг, чтобы получить эксклюзивные награды SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;drawHome()});
 function bump(){const p=$('hdrPts');p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
 function show(id){
@@ -624,8 +642,8 @@ function reveal(g){
   show('s-reveal');countUp(it.price);
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#res .bar i').forEach(b=>b.style.width=b.dataset.w+'%')));
   const msgs=[];
-  if(charLv()>l0){const n=SP_LEVEL*(charLv()-l0);msgs.push(`Уровень ${charLv()}! +${n} SP`)}
-  if(C.ext&&!left(C).length)msgs.push(`Внешний этап пройден! +${extSP(C)} SP`);
+  if(charLv()>l0){const n=SP_LEVEL*(charLv()-l0);msgs.push(`Новый ранг: ${LVN[charLv()-1]}! +${n} SP`)}
+  if(C.ext&&!left(C).length)msgs.push(`Внешний этап пройден! +${extSP(C)} ESP`);
   if(msgs.length)setTimeout(()=>toast(msgs.join(' · ')),1300);
 }
 function countUp(target){
@@ -638,7 +656,7 @@ $('nextBtn').addEventListener('click',()=>{idx++;if(idx<deck.length)round();else
 function final(){
   const l=C.list.filter(x=>done[x.id]),j=ALL.indexOf(C),fin=!left(C).length;
   $('finCat').textContent=C.ext?`Внешний этап · ${C.name}`:`Этап ${j+1} · ${C.name}`;
-  if(C.ext){$('total').textContent=`+${extSP(C)} SP`;$('maxTxt').textContent=`Средняя точность ${avgAcc(C)}%. От 50% — 1 SP, от 80% — 2 SP`}
+  if(C.ext){$('total').textContent=`+${extSP(C)} ESP`;$('maxTxt').textContent=`Средняя точность ${avgAcc(C)}%. От 50% — 1 ESP, от 80% — 2 ESP`}
   else{$('total').textContent='+'+rub(l.reduce((a,x)=>a+done[x.id].pts,0));$('maxTxt').textContent='XP за этап'}
   $('recap').innerHTML=l.map(it=>`<tr><td><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.brand)}, ${esc(it.cat)}</a></td><td class="num">${rub(it.price)} ₽</td><td class="num">${rub(done[it.id].g)} ₽</td></tr>`).join('');
   const nx=!C.ext&&CATS[j+1];
@@ -650,7 +668,7 @@ function final(){
 /* Навыки */
 function drawSkills(){
   const f=spFree();
-  $('spFree').textContent=f;$('spWord').textContent='SP — очки навыков';
+  $('spFree').textContent=f;$('spWord').textContent='SP и ESP — очки навыков';
   $('skList').innerHTML=SKILLS.map((s,i)=>{
     const l=sk[s.k],max=s.cost.length,c=s.cost[l],can=l<max&&f>=c;
     const info=(l?`<p class="sk-now">Сейчас: <b>${s.lv[l]}</b></p>`:'')+(l<max?`<p class="sk-now">Следующий уровень: <b>${s.lv[l+1]}</b></p>`:'');
@@ -659,7 +677,6 @@ function drawSkills(){
       <button class="btn ${can?'or':'gh'}" data-s="${i}" ${can?'':'disabled'}>${l>=max?'Максимум':`${l?'Прокачать':'Добавить'} · ${c} SP`}</button></div>`}).join('');
 }
 $('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();toast(`${s.name}: ${sk[s.k]} уровень`)});
-$('skBtn').addEventListener('click',()=>{drawSkills();show('s-skills')});
 
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)start(+b.dataset.c)});
 const home=()=>{drawHome();show('s-setup')};
