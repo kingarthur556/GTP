@@ -292,12 +292,14 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
 .tabs button{flex-direction:row;justify-content:center;gap:8px;padding:0 10px;height:44px;font-size:13px;min-width:0;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:rgba(26,12,6,.85);white-space:nowrap}
 .tabs button[aria-pressed=true]{border-color:transparent}
 .tabs svg{width:20px;height:20px;stroke-width:2;flex:none}
-.sp{margin-bottom:12px}
+.sp{margin-bottom:12px;align-items:center;gap:16px;padding:14px 20px}
+.sp b{font-size:64px}
+.sp span:last-child{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 </style>
 </head>
 <body>
 <div class="phone">
-<header hidden><div class="pill sm" id="hdrPts" hidden><span id="hdrNum">0</span> <small>XP</small></div><button id="backBtn" hidden>← Назад</button></header>
+<header hidden><div class="pill sm" id="hdrPts" hidden><span id="hdrNum">0</span> <small id="hdrUnit">XP</small></div><button id="backBtn" hidden>← Назад</button></header>
 
 <main class="wrap">
   <section class="scr on" id="s-setup">
@@ -318,7 +320,7 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
   </section>
 
   <section class="scr" id="s-skills">
-    <div class="sp"><b id="spFree">0</b><span id="spWord">очков навыков</span></div>
+    <div class="sp"><b id="spFree">0</b><span id="spWord">SP — очки навыков</span></div>
     <div id="skList"></div>
   </section>
 
@@ -525,7 +527,7 @@ const left=c=>c.list.filter(x=>!done[x.id]);
 const levelNow=()=>{const i=CATS.findIndex(c=>left(c).length>0);return i<0?CATS.length:i};
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
-function hdr(){$('hdrNum').textContent=rub(gtp)}
+function hdr(){const sp=$('s-skills').classList.contains('on');$('hdrNum').textContent=sp?spFree():rub(gtp);$('hdrUnit').textContent=sp?'SP':'XP'}
 
 function drawHome(){
   hdr();
@@ -645,7 +647,7 @@ function drawSkills(){
       <p class="sk-a">${s.about}</p>${info}
       <button class="btn ${can?'or':'gh'}" data-s="${i}" ${can?'':'disabled'}>${l>=max?'Максимум':`${l?'Прокачать':'Добавить'} · ${c} SP`}</button></div>`}).join('');
 }
-$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();toast(`${s.name}: ${sk[s.k]} уровень`)});
+$('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();toast(`${s.name}: ${sk[s.k]} уровень`)});
 $('skBtn').addEventListener('click',()=>{drawSkills();show('s-skills')});
 
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)start(+b.dataset.c)});
