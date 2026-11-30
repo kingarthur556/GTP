@@ -295,6 +295,17 @@ h1{margin-bottom:12px}.lead{font-size:14px;color:var(--mute);margin:0 0 12px;lin
 .sp{margin-bottom:12px;align-items:center;gap:16px;padding:14px 20px}
 .sp b{font-size:64px}
 .sp span:last-child{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+
+/* без подсветки при нажатии */
+*{-webkit-tap-highlight-color:transparent}
+button:focus,a:focus,input:focus{outline:none}
+.catb:not(.fin):hover,.catb:not(.fin):focus-visible{background:rgba(26,12,6,.75);color:inherit;border-color:var(--line);box-shadow:none}
+.catb:not(.fin):hover small,.catb:not(.fin):focus-visible small{color:var(--mute)}
+.btn:hover{transform:none}
+.btn.or:hover{box-shadow:0 0 0 1px rgba(255,255,255,.15) inset,0 10px 40px rgba(255,80,0,.45)}
+.btn.gh:hover{box-shadow:none}
+.hero:hover,.hero:focus-visible{border-color:var(--line)}
+header button:hover,header button:focus-visible{border-color:var(--line)}
 </style>
 </head>
 <body>
