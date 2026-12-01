@@ -407,9 +407,9 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 @media (pointer:coarse){input,textarea,select{font-size:max(16px,1em)!important}}
 
 /* v10: режимы и прокручиваемый список этапов */
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.modes{display:grid;grid-template-columns:.9fr 1.3fr .8fr;gap:6px;margin:0 0 10px}
 .modes[hidden]{display:none}
-.modes button{all:unset;cursor:pointer;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(26,12,6,.75);font-weight:800;font-size:14px;color:var(--mute)}
+.modes button{all:unset;cursor:pointer;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(26,12,6,.75);font-weight:800;font-size:13px;line-height:1.15;color:var(--mute);display:flex;align-items:center;justify-content:center}
 .modes button[aria-pressed=true]{background:linear-gradient(135deg,var(--or),var(--or2));color:#140600;border-color:transparent}
 #cats{flex:1 1 0;min-height:0;overflow-y:auto;grid-auto-rows:136px!important;align-content:start;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .catb .th img{object-fit:cover}.catb .th.obj img{object-fit:contain}
@@ -674,8 +674,7 @@ const seed=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charC
 /* режимы и этапы: у каждого режима свой набор этапов, все этапы открыты */
 const MODES=[
  {k:'guess',n:'Угадай цену',h:'Угадайте <em>цену</em>',note:'Угадайте цену лота. От 26% точности — плюс XP (за каждый процент от +2 до +4), ниже 25% — минус.'},
- {k:'hi',n:'Что дороже',h:'Выберите, что <em>дороже</em>',note:'Выберите более дорогой лот из двух. Угадали — +75 XP, ошиблись — −50 XP.'},
- {k:'lo',n:'Что дешевле',h:'Выберите, что <em>дешевле</em>',note:'Выберите более дешёвый лот из двух. Угадали — +75 XP, ошиблись — −50 XP.'},
+ {k:'cmp',n:'Дороже или дешевле',h:'',note:'В каждом вопросе нужно выбрать либо что дороже, либо что дешевле — смотрите на заголовок. Угадали — +75 XP, ошиблись — −50 XP.'},
  {k:'eq',n:'Уравняй',h:'<em>Уравняйте</em> цены',note:'Сколько штук второго лота стоят как один первый? XP за точность — как в «Угадай цену».'}
 ];
 const MODE=Object.fromEntries(MODES.map(m=>[m.k,m]));
@@ -732,8 +731,9 @@ const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 let done=ld('gtp4-done',null);
-if(!done){done={};const old=ld('gtp3-done',{})||{};for(const id in old){const d=old[id];done[(d&&d.cmp?'hi':'guess')+':'+id]=d}}
-let curMode=ld('gtp-mode','guess');if(!MODE[curMode])curMode='guess';
+if(!done){done={};const old=ld('gtp3-done',{})||{};for(const id in old){const d=old[id];done[(d&&d.cmp?'cmp':'guess')+':'+id]=d}}
+for(const k of Object.keys(done)){const m=k.match(/^(hi|lo):(.*)$/);if(m){if(!done['cmp:'+m[2]])done['cmp:'+m[2]]=done[k];delete done[k]}}
+let curMode=ld('gtp-mode','guess');if(curMode==='hi'||curMode==='lo')curMode='cmp';if(!MODE[curMode])curMode='guess';
 let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыши минус ставки)
 let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
 let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
@@ -845,12 +845,14 @@ function slab(el,it){
 /* стабильное «случайное» число 0..1 для лота */
 
 function start(i,m){if(m)curMode=m;C=STAGES[curMode][i];deck=left(C);idx=0;if(!deck.length)return final();round()}
+let cmpDir='hi';
 function round(){
   const it=deck[idx],p=it.price,hints=[];tried=0;
   const all=C.list,doneN=all.length-deck.length+idx;
   $('prog').innerHTML=all.map((_,i)=>`<span class="${i<=doneN?'d':''}"></span>`).join('');
-  const M=C.mode,cmp=M==='hi'||M==='lo';
-  $('qmode').innerHTML=MODE[M].h;
+  const M=C.mode,cmp=M==='cmp';
+  cmpDir=seed(it.id+'#dir')<.5?'hi':'lo';
+  $('qmode').innerHTML=cmp?(cmpDir==='lo'?'Выберите, что <em>дешевле</em>':'Выберите, что <em>дороже</em>'):MODE[M].h;
   $('cmpBox').hidden=!cmp;$('eqBox').hidden=M!=='eq';$('guessGrid').hidden=M!=='guess';
   if(cmp)return cmpRound(it);
   if(M==='eq')return eqRound(it);
@@ -916,7 +918,7 @@ function cmpRound(it){
 $('cmpBox').addEventListener('click',e=>{
   const b=e.target.closest('.cmpc');if(!b||b.disabled)return;
   const it=deck[idx],bs=[...document.querySelectorAll('#cmpBox .cmpc')],other=bs.find(x=>x!==b);
-  const lo=C.mode==='lo',hi=lo?b._it.price<=other._it.price:b._it.price>=other._it.price,gain=withLuck(hi?CMP_WIN:CMP_LOSE),l0=charLv(),rv=bs.map(x=>x._it).find(x=>x!==it);
+  const lo=cmpDir==='lo',hi=lo?b._it.price<=other._it.price:b._it.price>=other._it.price,gain=withLuck(hi?CMP_WIN:CMP_LOSE),l0=charLv(),rv=bs.map(x=>x._it).find(x=>x!==it);
   gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk(C.mode,it.id)]={g:b._it.price,pts:gain,cmp:1,ok:hi,r:rv.id};save();bump();
   bs.forEach(x=>{x.disabled=true;const o=bs.find(y=>y!==x)._it.price,w=lo?x._it.price<=o:x._it.price>=o;x.classList.add(w?'win':'lose');if(x===b)x.classList.add('pick');
     x.insertAdjacentHTML('beforeend',`<span class="cp">${short(x._it.price)} ₽</span>`+(x._it.note?`<span class="cnote">${esc(x._it.note)}</span>`:''))});
