@@ -579,15 +579,18 @@ let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уро
 let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp2-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 
-/* уровень N→N+1 стоит 700 XP, каждый следующий на 40% дороже, всего 4 уровня */
-const lvCost=n=>Math.round(XP_STEP*Math.pow(1.4,n-1)/10)*10;
-const lvStart=n=>{let t=0;for(let i=1;i<n;i++)t+=lvCost(i);return t};
-const charLv=()=>{let n=1;while(n<MAX_LV&&peak>=lvStart(n+1))n++;return n};
+/* ранги: до 1000 XP — без ранга, дальше Tiro, Aestimator, Peritus, Maecenas */
+const RANK_AT=[1000,1650,2750,4550]; // XP, с которого начинается ранг; до 1000 — без ранга
+const lvStart=n=>n<1?0:RANK_AT[n-1];
+const lvCost=n=>lvStart(n+1)-lvStart(n);
+const charLv=()=>RANK_AT.filter(x=>peak>=x).length;
+const rankName=L=>L?LVN[L-1]:'Без ранга';
+const rankPic=L=>L?PICS[L-1]:PICS[0].replace('<svg ','<svg style="filter:grayscale(1) brightness(.45);opacity:.5" ');
 const avgAcc=c=>Math.round(c.list.reduce((t,x)=>t+(done[x.id]?acc(done[x.id].g,x.price):0),0)/c.list.length);
 const extSP=c=>c.list.some(x=>!done[x.id])?0:avgAcc(c)>=80?2:avgAcc(c)>=50?1:0;
 const extSPall=()=>EXTS.reduce((t,c)=>t+extSP(c),0);
 const spent=()=>SKILLS.reduce((a,s)=>a+s.cost.slice(0,sk[s.k]).reduce((x,y)=>x+y,0),0);
-const spFree=()=>Math.max(0,START_SP+SP_LEVEL*(charLv()-1)-spent());
+const spFree=()=>Math.max(0,START_SP+SP_LEVEL*charLv()-spent());
 const tier=a=>a<25?1:a<50?2:a<75?3:4;
 
 let C=CATS[0],MIN=1000,MAX=1e7,deck=[],idx=0,cur=0,tried=0;
@@ -603,15 +606,15 @@ function hdr(){const sp=false;$('hdrNum').textContent=sp?spFree():rub(gtp);$('hd
 
 function drawHome(){
   hdr();
-  const L=charLv(),mx=L>=MAX_LV,step=lvCost(L),need=Math.max(1,lvStart(L+1)-gtp),into=mx?step:step-Math.min(step,need),f=spFree();
-  $('chLv').textContent=LVN[L-1];
+  const L=charLv(),mx=L>=MAX_LV,step=mx?1:lvCost(L),need=Math.max(1,lvStart(L+1)-gtp),into=mx?step:step-Math.min(step,need),f=spFree();
+  $('chLv').textContent=rankName(L);
   $('chBar').style.width=Math.max(2,into/step*100)+'%';
-  $('chNext').textContent=mx?'Высший ранг':`До ранга ${LVN[L]} осталось ${rub(need)} XP`;
+  $('chNext').textContent=mx?`Высший ранг · ${rub(gtp)} XP`:`До ранга ${LVN[L]} осталось ${rub(need)} XP`;
   const u=levelNow(),ext=tab==='ext',pf=tab==='prof';
   $('homeTitle').innerHTML=TITLES[tab];
   $('cats').hidden=pf;$('prof').hidden=!pf;$('rankCard').classList.toggle('big',pf);
   $('rankCard').hidden=pf;
-  if(pf){drawSkills();const L2=charLv();$('pfName').textContent=LVN[L2-1];$('pfPic').innerHTML=PICS[L2-1];$('pfBar').style.width=$('chBar').style.width;$('pfNext').textContent=$('chNext').textContent;$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';$('pfAwards').hidden=pfTab!=='awards';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
+  if(pf){drawSkills();const L2=charLv();$('pfName').textContent=rankName(L2);$('pfPic').innerHTML=rankPic(L2);$('pfBar').style.width=$('chBar').style.width;$('pfNext').textContent=$('chNext').textContent;$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';$('pfAwards').hidden=pfTab!=='awards';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
   const show=ext?EXTS.map((_,i)=>CATS.length+i):u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=ALL[j],all=c.list.length,n=all-left(c).length,lock=!c.ext&&j>u,fin=n===all,t=c.list[c.th];
