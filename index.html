@@ -425,7 +425,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 #eqForm[hidden],#eqBox[hidden],#eqNext[hidden]{display:none!important}
 .cmpres small{font-weight:700;font-size:13px}
 @media (max-height:680px){.cmpc .slab,.cmpc .slab.photo,.cmpc .slab.photo.contain{aspect-ratio:4/5}.cmpc .cnote{display:none}.qmode{margin-bottom:6px}}
-@media (max-height:720px){.eqgrid .slab,.eqgrid .slab.photo,.eqgrid .slab.photo.contain{aspect-ratio:5/4!important}#eqBox .cnote{display:none}}
+@media (max-height:720px){.eqgrid .slab,.eqgrid .slab.photo,.eqgrid .slab.photo.contain{aspect-ratio:5/4!important}#eqBox .cnote{display:none}#eqBox.hh .eqgrid .slab{aspect-ratio:2/1!important}}
 </style>
 </head>
 <body>
@@ -472,6 +472,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
     <div class="cmpbox" id="eqBox" hidden>
       <div class="cmpgrid eqgrid"><div class="cmpc" id="eqA"></div><div class="cmpc" id="eqB"></div></div>
       <p class="eqq" id="eqQ"></p>
+      <div class="hints" id="eqHints" hidden></div>
       <form id="eqForm"><div class="guessbox"><input id="eqIn" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Сколько штук"><span>шт.</span></div><input type="range" id="eqSlide" min="0" max="1000" step="1" aria-label="Шкала количества"><div class="scale"><span>1</span><span>20</span><span>500</span></div><button class="btn or big" type="submit" id="eqBtn" style="width:100%" disabled>Ответить</button></form>
       <div class="cmpres" id="eqRes" hidden></div>
       <button class="btn or big" id="eqNext" style="width:100%" hidden>Дальше →</button>
@@ -926,23 +927,37 @@ $('cmpBox').addEventListener('click',e=>{
 $('cmpNext').addEventListener('click',()=>{idx++;if(idx<deck.length)round();else final()});
 
 const fmtK=r=>r>=10?rub(Math.round(r)):(Math.round(r*10)/10).toLocaleString('ru-RU');
-let eqPair=null,eqCur=0;
+let eqPair=null,eqCur=0,eqTried=0;
+const kDn=x=>Math.max(.1,x<10?Math.floor(x*10)/10:Math.floor(x)),kUp=x=>x<10?Math.ceil(x*10)/10:Math.ceil(x);
 function eqRound(it){
-  const b=eqOf(it);eqPair=[it,b];eqCur=0;
+  const b=eqOf(it);eqPair=[it,b];eqCur=0;eqTried=0;
+  const r0=it.price/b.price,eh=[];
+  if(sk.sense){
+    const [A,B]=SENSE[sk.sense],u=.15+.7*seed(it.id+'#eq'),q=Math.exp(u*Math.log(1/A)+(1-u)*Math.log(1/B));
+    const lo=Math.min(kDn(r0*A*q),kDn(r0)),hi=Math.max(kUp(r0*B*q),kUp(r0));
+    eh.push(`<b>Чутьё:</b> от ${fmtK(lo)} до ${fmtK(hi)} шт.`);
+  }
+  $('eqHints').innerHTML=eh.map(h=>`<span>${h}</span>`).join('');$('eqHints').hidden=!eh.length;$('eqBox').classList.toggle('hh',!!eh.length);
   [[$('eqA'),it,'1 шт.'],[$('eqB'),b,'? шт.']].forEach(([el,x,tag])=>{el.className='cmpc';
     el.innerHTML=`<div class="slab"></div><span class="cn">${esc(x.cat)}</span><span class="cb">${tag}</span>`;slab(el.querySelector('.slab'),x)});
   $('eqQ').innerHTML=`Сколько штук <b>«${esc(b.cat)}»</b> нужно, чтобы по цене сравняться с <b>«${esc(it.cat)}»</b>?`;
-  $('eqIn').value='';$('eqSlide').value=eqTo(Math.sqrt(EQMAX));$('eqBtn').disabled=true;$('eqForm').hidden=false;$('eqRes').hidden=true;$('eqNext').hidden=true;
+  $('eqIn').value='';$('eqSlide').value=eqTo(Math.sqrt(EQMAX));$('eqBtn').disabled=true;$('eqBtn').textContent='Ответить';$('eqForm').hidden=false;$('eqRes').hidden=true;$('eqNext').hidden=true;
   show('s-play');
 }
 const EQMAX=500,eqTo=v=>Math.round(1000*Math.log(Math.max(1,Math.min(EQMAX,v)))/Math.log(EQMAX)),eqFrom=t=>Math.pow(EQMAX,t/1000);
 $('eqIn').addEventListener('input',e=>{const v=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,9);e.target.value=v.replace('.',',');eqCur=parseFloat(v)||0;$('eqBtn').disabled=!eqCur;$('eqSlide').value=eqTo(eqCur||1)});
 $('eqSlide').addEventListener('input',e=>{const x=eqFrom(+e.target.value),v=x<10?Math.round(x*10)/10:Math.round(x);eqCur=v;$('eqIn').value=String(v).replace('.',',');$('eqBtn').disabled=!eqCur});
 $('eqForm').addEventListener('submit',e=>{e.preventDefault();if(!eqCur)return;
-  const [A,B]=eqPair,r=A.price/B.price,a=acc(eqCur,r),gain=withLuck(score(a)),l0=charLv();
+  const [A,B]=eqPair,r=A.price/B.price,a=acc(eqCur,r);
+  if(sk.second&&!eqTried&&a<95){
+    eqTried=1;const up=r>eqCur,k=up?r/eqCur:eqCur/r;
+    const how=sk.second>1?(k>=2?`, больше чем в ${k>=10?10:k>=5?5:2} раза`:', но меньше чем в 2 раза'):'';
+    const el=document.createElement('span');el.className='sc';el.innerHTML=`<b>Второй шанс:</b> штук нужно ${up?'больше':'меньше'}${how}. Ответьте ещё раз`;
+    $('eqHints').append(el);$('eqHints').hidden=false;$('eqBox').classList.add('hh');$('eqBtn').textContent='Ответить ещё раз';$('eqIn').select();return}
+  const gain=withLuck(score(a)),l0=charLv();
   gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk('eq',A.id)]={g:eqCur,pts:gain,eq:1,r};save();bump();
   [[$('eqA'),A],[$('eqB'),B]].forEach(([el,x])=>el.insertAdjacentHTML('beforeend',`<span class="cp">${short(x.price)} ₽</span>`+(x.note?`<span class="cnote">${esc(x.note)}</span>`:'')));
-  $('eqForm').hidden=true;
+  $('eqForm').hidden=true;$('eqHints').hidden=true;$('eqBox').classList.remove('hh');
   const el=$('eqRes');el.className='cmpres'+(a>=25?'':' bad');
   el.innerHTML=`<span>Ответ: ≈ ${fmtK(r)} шт.<br><small>Вы: ${fmtK(eqCur)} шт. · точность ${a}%</small><br><a href="${esc(A.url)}" target="_blank" rel="noopener">Источник ↗</a></span><b>${sxp(gain)}</b>`;el.hidden=false;
   $('eqNext').textContent=idx+1<deck.length?'Дальше →':'Итоги →';$('eqNext').hidden=false;
