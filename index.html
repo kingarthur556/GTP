@@ -350,12 +350,12 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .qmode{font:900 clamp(26px,7vw,40px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;text-transform:uppercase;margin:0 0 10px;color:var(--ink);text-shadow:0 0 30px rgba(255,110,20,.45)}
 .qmode em{font-style:normal;color:var(--or2)}
 .slab.txt{display:grid;place-items:center;container-type:size}
-.tc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8% 9%;color:#140600}
-.tc .k{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+.tc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:6% 7%;color:#140600}
 .tc b{font:900 clamp(15px,11cqmin,60px)/.95 "Inter Tight",sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere;text-wrap:balance}
 .tc small{font-size:clamp(12px,5cqmin,17px);font-weight:700;opacity:.8;line-height:1.25}
-.slab .tc img.lg{position:static;inset:auto;width:min(30cqmin,110px);height:min(30cqmin,110px);object-fit:contain;border-radius:22%;filter:none;box-shadow:0 10px 26px rgba(60,10,0,.4);margin-bottom:4px}
-.tc i{position:absolute;right:7%;bottom:5%;font:900 clamp(40px,26cqmin,140px)/1 "Playfair Display",serif;font-style:normal;opacity:.13}
+.slab .tc img.lg,.slab .tc img.face{position:static;inset:auto;flex:none;width:min(56cqmin,220px);height:min(56cqmin,220px);object-fit:contain;border-radius:22%;filter:none;box-shadow:0 14px 34px rgba(60,10,0,.45);margin-bottom:4px}
+.slab .tc img.face{object-fit:cover;border-radius:50%}
+.tc .ph{flex:none;width:min(56cqmin,220px);height:min(56cqmin,220px);border-radius:50%;border:3px dashed rgba(20,6,0,.45);background:rgba(255,255,255,.18);display:grid;place-items:center;padding:10%;box-sizing:border-box;font-weight:800;font-size:clamp(11px,4.6cqmin,16px);line-height:1.2;color:rgba(20,6,0,.75);margin-bottom:4px}
 .slab.t-cs{background:radial-gradient(80% 70% at 30% 20%,#ffb15c,#ff6a1a 50%,#c63a00)}
 .slab.t-people{background:radial-gradient(80% 70% at 70% 20%,#ffd08a,#ff8a2a 50%,#d94f00)}
 .slab.t-biz,.slab.t-casino{background:radial-gradient(80% 70% at 30% 80%,#ff9a3c,#ff5a0a 50%,#b83000)}
@@ -679,9 +679,10 @@ function show(id){
 }
 
 function objSVG(it){const d=SHAPES[it.icon],tex=it.croc?'croc':'knit';return `<svg class="obj" viewBox="0 0 200 200" aria-hidden="true"><path d="${d}" fill="url(#gl)"/><path d="${d}" fill="url(#${tex})"/><path d="${d}" fill="url(#hl)"/></svg>`}
-const TXI={cs:'CS',people:'$',biz:'₽',casino:'7'};
 function slab(el,it){
-  if(it.txt){el.className='slab txt t-'+it.txt;el.innerHTML=`<div class="tc"><span class="k">${esc(it.gname)}</span>${it.logo?`<img class="lg" src="${esc(it.logo)}" alt="">`:''}<b>${esc(it.big||it.cat)}</b><small>${esc(it.sub||'')}</small>${it.logo?'':`<i aria-hidden="true">${TXI[it.txt]||''}</i>`}</div>`;return}
+  if(it.txt){el.className='slab txt t-'+it.txt;
+    const top=it.logo?`<img class="lg" src="${esc(it.logo)}" alt="">`:it.txt==='people'?(it.face?`<img class="face" src="${esc(it.face)}" alt="">`:`<span class="ph">Прикрепи фото ${esc(it.big||'')}</span>`):'';
+    el.innerHTML=`<div class="tc">${top}<b>${esc(it.big||it.cat)}</b><small>${esc(it.sub||'')}</small></div>`;return}
   el.className='slab'+(it.photo?' photo':'')+(it.fit?' contain':'');
   el.innerHTML=`<img src="${esc(it.img)}" alt="${esc(it.cat)}">`;
   el.querySelector('img').onerror=()=>{if(it.icon)el.innerHTML=objSVG(it)};
@@ -806,7 +807,7 @@ const home=()=>{drawHome();show('s-setup')};
 $('homeBtn').addEventListener('click',()=>{const j=CATS.indexOf(C),nx=j>=0&&CATS[j+1];if(nx&&!left(C).length&&left(nx).length)start(j+1);else home()});
 $('backBtn').addEventListener('click',home);
 drawHome();
-window.__gtp={CATS,POOL,modeOf,start,get gtp(){return gtp}};
+window.__gtp={CATS,POOL,modeOf,start,slab,get gtp(){return gtp}};
 }
 
 </script>
