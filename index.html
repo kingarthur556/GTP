@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
 <title>Guess the Price</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,6 +399,8 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .ipk[aria-pressed=true] i{border-color:var(--or2)}
 .ipk.lock i{opacity:.35;filter:grayscale(.6)}
 .subtabs{grid-template-columns:1fr 1fr!important}
+/* телефон: поля ввода не должны вызывать автозум (iOS масштабирует поля меньше 16px) */
+@media (pointer:coarse){input,textarea,select{font-size:max(16px,1em)!important}}
 </style>
 </head>
 <body>
