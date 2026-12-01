@@ -316,7 +316,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .pstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
 .pstats div{border:1px solid var(--line);border-radius:18px;background:rgba(26,12,6,.75);padding:12px 14px;display:grid}
 .pstats b{font-size:30px;letter-spacing:-.03em;line-height:1.05}.pstats span{font-size:13px;color:var(--mute);font-weight:700}
-.tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px -14px -14px;padding:8px 4px 10px;position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(11,6,4,0),#0b0604 14px)}
+.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:14px -14px -14px;padding:8px 4px 10px;position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(11,6,4,0),#0b0604 14px)}
 .tabs button{gap:6px;padding:0 6px;font-size:12px;line-height:1.1;white-space:normal;text-align:left}
 .tabs svg{width:18px;height:18px}
 
@@ -378,7 +378,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
     <nav class="tabs" id="tabs" aria-label="Разделы">
       <button type="button" data-t="prof" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Профиль</span></button>
       <button type="button" data-t="main" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 18 10 5 10-5" opacity=".5"/></svg><span>Основные этапы</span></button>
-      <button type="button" data-t="ext" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg><span>Внешние этапы</span></button>
+
     </nav>
   </section>
 
@@ -539,9 +539,7 @@ const CATS=(()=>{
   while(q.some(x=>x.length))for(const k of mix(q.map((_,i)=>i)))if(q[k].length)flat.push(q[k].shift());
   let p=0;return STAGE_SIZES.map((n,i)=>({k:'s'+i,name:'',list:flat.slice(p,p+=n),th:0}));
 })();
-const EXTS=[
- {k:'super',name:'Суперкары',list:SUPER,range:[1000000,5e8,['1 млн','20 млн','500 млн']],site:'Открыть объявление ↗',photo:1,fit:1,th:4,ext:1}
-];
+const EXTS=[]; /* внешние этапы убраны */
 const ALL=[...CATS,...EXTS];
 EXTS.forEach(c=>c.list.forEach(x=>{x.range=c.range;x.site=c.site;x.photo=c.photo;x.fit=c.fit;x.g=c.k}));
 
@@ -586,7 +584,7 @@ const avgAcc=c=>Math.round(c.list.reduce((t,x)=>t+(done[x.id]?acc(done[x.id].g,x
 const extSP=c=>c.list.some(x=>!done[x.id])?0:avgAcc(c)>=80?2:avgAcc(c)>=50?1:0;
 const extSPall=()=>EXTS.reduce((t,c)=>t+extSP(c),0);
 const spent=()=>SKILLS.reduce((a,s)=>a+s.cost.slice(0,sk[s.k]).reduce((x,y)=>x+y,0),0);
-const spFree=()=>START_SP+SP_LEVEL*(charLv()-1)+extSPall()-spent();
+const spFree=()=>Math.max(0,START_SP+SP_LEVEL*(charLv()-1)-spent());
 const tier=a=>a<25?1:a<50?2:a<75?3:4;
 
 let C=CATS[0],MIN=1000,MAX=1e7,deck=[],idx=0,cur=0,tried=0;
@@ -623,7 +621,7 @@ function drawHome(){
 }
 let tab='main',pfTab='rank';
 $('pfTabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pfTab=b.dataset.p;drawHome()});
-const TITLES={main:'Угадывайте цены предметов, получайте XP за&nbsp;прохождение основных этапов, повышайте свой ранг, чтобы получить эксклюзивные награды и SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
+const TITLES={main:'Угадывайте цены предметов, повышайте свой ранг, чтобы получить эксклюзивные награды и SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;drawHome()});
 function bump(){const p=$('hdrPts');p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
 function show(id){
