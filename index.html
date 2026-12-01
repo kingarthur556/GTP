@@ -594,6 +594,10 @@ let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыш
 let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
 let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
 const save=()=>{sv('gtp3-done',done);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
+/* сброс только своего прогресса (localStorage этого устройства): ссылка ?reset или 7 нажатий на заголовок */
+const wipe=()=>{try{['gtp3-done','gtp2-rating','gtp2-peak','gtp2-skills'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>/^gtp/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+if(/[?&]reset\b/.test(location.search)){wipe();location.replace(location.pathname)}
+{let n=0,t=0;document.getElementById('homeTitle').addEventListener('click',()=>{const now=Date.now();n=now-t<900?n+1:1;t=now;if(n>=7){n=0;if(confirm('Сбросить весь твой прогресс?')){wipe();location.reload()}}})}
 
 /* ранги: до 1000 XP — без ранга, дальше Tiro, Aestimator, Peritus, Maecenas */
 const RANK_AT=[1000,1650,2750,4550]; // XP, с которого начинается ранг; до 1000 — без ранга
