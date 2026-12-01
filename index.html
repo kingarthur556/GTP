@@ -388,6 +388,9 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .nick::placeholder{color:var(--mute);font-weight:700}
 .nick,.nick:focus{border-bottom:0}
 #frPick:empty,#icPick:empty{display:none}
+#frPick{margin:12px 0 0}
+#icPick{margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.18);width:min(100%,230px)}
+#frPick:empty+#icPick{border-top:0;padding-top:0}
 .ipk .fr{background:none;padding:5px}.ipk .fr.silver{background:linear-gradient(135deg,#fafafc,#9b9da6 28%,#eceef3 52%,#7c7e88 78%,#dfe1e8)}.ipk .fr.gold{background:linear-gradient(135deg,#fff3b8,#d6a41c 28%,#f8d96e 52%,#a9780b 78%,#f1cf5a)}
 .ipk .fr b{display:block;width:100%;height:100%;border-radius:8px;background:#ff7a1a}
 .ichoose{display:flex;gap:12px;justify-content:center;margin:14px 0 6px}
@@ -691,10 +694,10 @@ function drawIcon(L){
   const a=AVS[AVS[avSel]&&AVS[avSel].need<=L?avSel:0];
   const best=L>=2?2:L>=1?1:0,fi=frSel==null||FRS[frSel].need>L?best:frSel;
   $('icFrame').className='ifr'+(FRS[fi].c?' '+FRS[fi].c:'');
-  $('frPick').innerHTML=L>=1?FRS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-f="${i}" aria-pressed="${i===fi}"><i class="fr ${v.c}"><b></b></i><span>${lk?LVN[v.need-1]:v.n}</span></button>`}).join(''):'';
+  $('frPick').innerHTML=L>=1?FRS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-f="${i}" aria-pressed="${i===fi}"><i class="fr ${v.c}"><b></b></i></button>`}).join(''):'';
   $('icAv').innerHTML=avSvg(a);
   if($('nick')!==document.activeElement)$('nick').value=nick;
-  $('icPick').innerHTML=L>=3?AVS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-a="${i}" aria-pressed="${a===v}"><i>${avSvg(v)}</i><span>${lk?LVN[v.need-1]:i?'Открыто':'Обычная'}</span></button>`}).join(''):'';
+  $('icPick').innerHTML=L>=3?AVS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-a="${i}" aria-pressed="${a===v}"><i>${avSvg(v)}</i></button>`}).join(''):'';
 }
 $('nick').addEventListener('input',e=>{nick=e.target.value.slice(0,16);sv('gtp-nick',nick)});
 $('frPick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f;if(FRS[i].need>charLv()){toast('Откроется на ранге '+LVN[FRS[i].need-1]);return}frSel=i;sv('gtp-frame',i);drawIcon(charLv())});
