@@ -570,7 +570,7 @@ const CATS=(()=>{
   GROUPS.forEach(g=>g.list.forEach(x=>{x.range=g.range;x.site=g.site;x.photo=g.photo;x.fit=g.fit;x.g=g.k;x.txt=g.txt;x.gname=g.name}));
   const q=GROUPS.map(g=>mix(g.list)),flat=[];
   while(q.some(x=>x.length))for(const k of mix(q.map((_,i)=>i)))if(q[k].length)flat.push(q[k].shift());
-  const N=Math.round(flat.length/6.5),bs=Math.floor(flat.length/N),rem=flat.length%N,STAGE_SIZES=Array.from({length:N},(_,i)=>bs+(i>=N-rem?1:0));
+  const N=Math.ceil(flat.length/5),bs=Math.floor(flat.length/N),rem=flat.length%N,STAGE_SIZES=Array.from({length:N},(_,i)=>bs+(i>=N-rem?1:0));
   let p=0;return STAGE_SIZES.map((n,i)=>{const list=flat.slice(p,p+=n);return {k:'s'+i,name:'',list,th:Math.max(0,list.findIndex(x=>x.img))}});
 })();
 const EXTS=[]; /* внешние этапы убраны */
