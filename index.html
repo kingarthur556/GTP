@@ -398,6 +398,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .ipk i{display:block;width:58px;height:58px;border-radius:14px;overflow:hidden;border:2px solid transparent;box-sizing:border-box}
 .ipk[aria-pressed=true] i{border-color:var(--or2)}
 .ipk.lock i{opacity:.35;filter:grayscale(.6)}
+.subtabs{grid-template-columns:1fr 1fr!important}
 </style>
 </head>
 <body>
@@ -413,7 +414,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
     </div>
     <div class="cats" id="cats"></div>
     <div id="prof" hidden>
-      <div class="subtabs" id="pfTabs"><button type="button" data-p="rank" aria-pressed="true">Икона</button><button type="button" data-p="skills" aria-pressed="false">Навыки</button><button type="button" data-p="awards" aria-pressed="false">Эксклюзивные награды</button></div>
+      <div class="subtabs" id="pfTabs"><button type="button" data-p="rank" aria-pressed="true">Икона</button><button type="button" data-p="skills" aria-pressed="false">Навыки</button></div>
       <div id="pfRank" class="pfrank">
         <div class="ifr" id="icFrame"><div class="iav" id="icAv"></div></div>
         <input id="nick" class="nick" maxlength="16" placeholder="Ваш ник" autocomplete="off" spellcheck="false" aria-label="Ник">
@@ -421,7 +422,6 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
         <div class="ichoose" id="icPick"></div>
       </div>
       <div id="pfSkills" hidden><div id="skList"></div></div>
-      <div id="pfAwards" class="soon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/><path d="M12 8c-2-4-7-4-7-1s4 1 7 1c3 0 7 2 7-1s-5-3-7 1Z"/></svg><b>Скоро появится</b></div>
     </div>
     <p class="allDone" id="allDone" hidden>Все этапы пройдены. Скоро добавим новые.</p>
     <p class="extNote" id="mainNote">«Угадайте цену»: от 26% точности — плюс XP (за каждый процент от +2 до +4), ниже 25% — минус. «Выберите, что дороже»: +75 XP за верный ответ, −50 за ошибку.</p>
@@ -673,7 +673,7 @@ function drawHome(){
   $('homeTitle').innerHTML=TITLES[tab];
   $('cats').hidden=pf;$('prof').hidden=!pf;$('rankCard').classList.toggle('big',pf);
   $('rankCard').hidden=pf;
-  if(pf){drawSkills();const L2=charLv();drawIcon(L2);$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';$('pfAwards').hidden=pfTab!=='awards';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
+  if(pf){drawSkills();const L2=charLv();drawIcon(L2);$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
   const show=ext?EXTS.map((_,i)=>CATS.length+i):u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=ALL[j],all=c.list.length,n=all-left(c).length,lock=!c.ext&&j>u,fin=n===all,t=c.list[c.th]||c.list[0];
@@ -704,7 +704,7 @@ $('frPick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 $('icPick').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.a;if(AVS[i].need>charLv()){toast('Откроется на ранге '+LVN[AVS[i].need-1]);return}avSel=i;sv('gtp-av',i);drawIcon(charLv())});
 let tab='main',pfTab='rank';
 $('pfTabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pfTab=b.dataset.p;drawHome()});
-const TITLES={main:'Угадывайте цены предметов, повышайте свой ранг, чтобы получить эксклюзивные награды и SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
+const TITLES={main:'Угадывайте цены предметов, повышайте свой ранг, чтобы получить кастомизацию иконы и SP (очки навыков)',ext:'Получайте ESP (очки навыков) за&nbsp;прохождение внешних этапов',prof:'Профиль'};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;drawHome()});
 function bump(){const p=$('hdrPts');p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
 function show(id){
