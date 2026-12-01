@@ -417,7 +417,9 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .eqgrid .cmpc{cursor:default}
 .eqq{margin:2px 4px 6px;font-size:15px;line-height:1.3;color:var(--ink)}
 .eqq b{color:var(--or2)}
-#eqBox .guessbox{margin:0 0 8px}
+#eqBox .guessbox{margin:0 0 2px}
+#eqSlide{width:100%;accent-color:var(--or);height:32px;margin:0}
+#eqBox .scale{margin:0 0 8px}
 #eqBox .guessbox input{font-size:34px}
 #eqBox .guessbox span{font:800 20px "Inter Tight",sans-serif;color:var(--or2)}
 #eqForm[hidden],#eqBox[hidden],#eqNext[hidden]{display:none!important}
@@ -470,7 +472,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
     <div class="cmpbox" id="eqBox" hidden>
       <div class="cmpgrid eqgrid"><div class="cmpc" id="eqA"></div><div class="cmpc" id="eqB"></div></div>
       <p class="eqq" id="eqQ"></p>
-      <form id="eqForm"><div class="guessbox"><input id="eqIn" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Сколько штук"><span>шт.</span></div><button class="btn or big" type="submit" id="eqBtn" style="width:100%" disabled>Ответить</button></form>
+      <form id="eqForm"><div class="guessbox"><input id="eqIn" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Сколько штук"><span>шт.</span></div><input type="range" id="eqSlide" min="0" max="1000" step="1" aria-label="Шкала количества"><div class="scale"><span>1</span><span>20</span><span>500</span></div><button class="btn or big" type="submit" id="eqBtn" style="width:100%" disabled>Ответить</button></form>
       <div class="cmpres" id="eqRes" hidden></div>
       <button class="btn or big" id="eqNext" style="width:100%" hidden>Дальше →</button>
     </div>
@@ -932,10 +934,12 @@ function eqRound(it){
   [[$('eqA'),it,'1 шт.'],[$('eqB'),b,'? шт.']].forEach(([el,x,tag])=>{el.className='cmpc';
     el.innerHTML=`<div class="slab"></div><span class="cn">${esc(x.cat)}</span><span class="cb">${tag}</span>`;slab(el.querySelector('.slab'),x)});
   $('eqQ').innerHTML=`Сколько штук <b>«${esc(b.cat)}»</b> нужно, чтобы по цене сравняться с <b>«${esc(it.cat)}»</b>?`;
-  $('eqIn').value='';$('eqBtn').disabled=true;$('eqForm').hidden=false;$('eqRes').hidden=true;$('eqNext').hidden=true;
+  $('eqIn').value='';$('eqSlide').value=eqTo(Math.sqrt(EQMAX));$('eqBtn').disabled=true;$('eqForm').hidden=false;$('eqRes').hidden=true;$('eqNext').hidden=true;
   show('s-play');
 }
-$('eqIn').addEventListener('input',e=>{const v=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,9);e.target.value=v.replace('.',',');eqCur=parseFloat(v)||0;$('eqBtn').disabled=!eqCur});
+const EQMAX=500,eqTo=v=>Math.round(1000*Math.log(Math.max(1,Math.min(EQMAX,v)))/Math.log(EQMAX)),eqFrom=t=>Math.pow(EQMAX,t/1000);
+$('eqIn').addEventListener('input',e=>{const v=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,9);e.target.value=v.replace('.',',');eqCur=parseFloat(v)||0;$('eqBtn').disabled=!eqCur;$('eqSlide').value=eqTo(eqCur||1)});
+$('eqSlide').addEventListener('input',e=>{const x=eqFrom(+e.target.value),v=x<10?Math.round(x*10)/10:Math.round(x);eqCur=v;$('eqIn').value=String(v).replace('.',',');$('eqBtn').disabled=!eqCur});
 $('eqForm').addEventListener('submit',e=>{e.preventDefault();if(!eqCur)return;
   const [A,B]=eqPair,r=A.price/B.price,a=acc(eqCur,r),gain=withLuck(score(a)),l0=charLv();
   gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk('eq',A.id)]={g:eqCur,pts:gain,eq:1,r};save();bump();
