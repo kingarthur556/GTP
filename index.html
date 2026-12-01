@@ -379,14 +379,17 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 /* v9: Икона — ник, аватарка и рамка по рангу */
 .pfrank{justify-content:flex-start;gap:0;overflow:auto}
 .ifr{width:min(58vw,230px);aspect-ratio:1;padding:7px;border-radius:26px;margin:4px 0 12px;background:#3a2a22;flex:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.ifr:not(.silver):not(.gold){background:none;box-shadow:none}
 .ifr.silver{background:linear-gradient(135deg,#fafafc,#9b9da6 28%,#eceef3 52%,#7c7e88 78%,#dfe1e8);box-shadow:0 0 28px rgba(220,224,235,.35)}
 .ifr.gold{background:linear-gradient(135deg,#fff3b8,#d6a41c 28%,#f8d96e 52%,#a9780b 78%,#f1cf5a);box-shadow:0 0 32px rgba(255,200,60,.45)}
 .iav{width:100%;height:100%;border-radius:19px;overflow:hidden}
 .iav svg,.ipk svg{display:block;width:100%;height:100%}
 .nick{all:unset;box-sizing:border-box;width:min(100%,300px);text-align:center;font:900 28px/1.2 "Inter Tight",sans-serif;color:var(--ink);padding:4px 8px;border-bottom:2px solid rgba(255,138,31,.45);margin-bottom:10px}
 .nick::placeholder{color:var(--mute);font-weight:700}
-.nick:focus{border-bottom-color:var(--or2)}
-#pfName{font-size:16px!important;text-shadow:none!important;color:var(--or2)!important;margin:0 0 4px!important}
+.nick,.nick:focus{border-bottom:0}
+#frPick:empty,#icPick:empty{display:none}
+.ipk .fr{background:none;padding:5px}.ipk .fr.silver{background:linear-gradient(135deg,#fafafc,#9b9da6 28%,#eceef3 52%,#7c7e88 78%,#dfe1e8)}.ipk .fr.gold{background:linear-gradient(135deg,#fff3b8,#d6a41c 28%,#f8d96e 52%,#a9780b 78%,#f1cf5a)}
+.ipk .fr b{display:block;width:100%;height:100%;border-radius:8px;background:#ff7a1a}
 .ichoose{display:flex;gap:12px;justify-content:center;margin:14px 0 6px}
 .ipk{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--mute)}
 .ipk i{display:block;width:58px;height:58px;border-radius:14px;overflow:hidden;border:2px solid transparent;box-sizing:border-box}
@@ -411,9 +414,7 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
       <div id="pfRank" class="pfrank">
         <div class="ifr" id="icFrame"><div class="iav" id="icAv"></div></div>
         <input id="nick" class="nick" maxlength="16" placeholder="Ваш ник" autocomplete="off" spellcheck="false" aria-label="Ник">
-        <b id="pfName">Tiro</b>
-        <div class="meter"><i id="pfBar" style="width:0"></i></div>
-        <p class="small" id="pfNext"></p>
+        <div class="ichoose" id="frPick"></div>
         <div class="ichoose" id="icPick"></div>
       </div>
       <div id="pfSkills" hidden><div id="skList"></div></div>
@@ -669,7 +670,7 @@ function drawHome(){
   $('homeTitle').innerHTML=TITLES[tab];
   $('cats').hidden=pf;$('prof').hidden=!pf;$('rankCard').classList.toggle('big',pf);
   $('rankCard').hidden=pf;
-  if(pf){drawSkills();const L2=charLv();$('pfName').textContent=rankName(L2);drawIcon(L2);$('pfBar').style.width=$('chBar').style.width;$('pfNext').textContent=$('chNext').textContent;$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';$('pfAwards').hidden=pfTab!=='awards';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
+  if(pf){drawSkills();const L2=charLv();drawIcon(L2);$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';$('pfAwards').hidden=pfTab!=='awards';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
   const show=ext?EXTS.map((_,i)=>CATS.length+i):u>=CATS.length?[CATS.length-1]:[u,u+1].filter(j=>j<CATS.length);
   $('cats').innerHTML=show.map(j=>{
     const c=ALL[j],all=c.list.length,n=all-left(c).length,lock=!c.ext&&j>u,fin=n===all,t=c.list[c.th]||c.list[0];
@@ -682,17 +683,21 @@ function drawHome(){
 }
 
 /* Икона: ник, аватарка (GTP), рамка по рангу */
-let nick=String(ld('gtp-nick','')||''),avSel=+ld('gtp-av',0)||0;
+let nick=String(ld('gtp-nick','')||''),avSel=+ld('gtp-av',0)||0,frSel=ld('gtp-frame',null);
+const FRS=[{c:'',n:'Без рамки',need:0},{c:'silver',n:'Серебро',need:1},{c:'gold',n:'Золото',need:2}];
 const AVS=[{bg:'#ff7a1a',fg:'#000',need:0},{bg:'#000',fg:'#d9a521',need:3},{bg:'#fff',fg:'#c8921a',need:4}];
 const avSvg=a=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${a.bg}"/><text x="50" y="51" text-anchor="middle" dominant-baseline="central" textLength="78" lengthAdjust="spacingAndGlyphs" font-family="'Inter Tight',Inter,sans-serif" font-weight="900" font-size="40" fill="${a.fg}">GTP</text></svg>`;
 function drawIcon(L){
   const a=AVS[AVS[avSel]&&AVS[avSel].need<=L?avSel:0];
-  $('icFrame').className='ifr'+(L>=2?' gold':L===1?' silver':'');
+  const best=L>=2?2:L>=1?1:0,fi=frSel==null||FRS[frSel].need>L?best:frSel;
+  $('icFrame').className='ifr'+(FRS[fi].c?' '+FRS[fi].c:'');
+  $('frPick').innerHTML=L>=1?FRS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-f="${i}" aria-pressed="${i===fi}"><i class="fr ${v.c}"><b></b></i><span>${lk?LVN[v.need-1]:v.n}</span></button>`}).join(''):'';
   $('icAv').innerHTML=avSvg(a);
   if($('nick')!==document.activeElement)$('nick').value=nick;
   $('icPick').innerHTML=L>=3?AVS.map((v,i)=>{const lk=v.need>L;return `<button type="button" class="ipk${lk?' lock':''}" data-a="${i}" aria-pressed="${a===v}"><i>${avSvg(v)}</i><span>${lk?LVN[v.need-1]:i?'Открыто':'Обычная'}</span></button>`}).join(''):'';
 }
 $('nick').addEventListener('input',e=>{nick=e.target.value.slice(0,16);sv('gtp-nick',nick)});
+$('frPick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f;if(FRS[i].need>charLv()){toast('Откроется на ранге '+LVN[FRS[i].need-1]);return}frSel=i;sv('gtp-frame',i);drawIcon(charLv())});
 $('icPick').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.a;if(AVS[i].need>charLv()){toast('Откроется на ранге '+LVN[AVS[i].need-1]);return}avSel=i;sv('gtp-av',i);drawIcon(charLv())});
 let tab='main',pfTab='rank';
 $('pfTabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pfTab=b.dataset.p;drawHome()});
