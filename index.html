@@ -413,8 +413,12 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .modes[hidden]{display:none}
 .modes button{all:unset;cursor:pointer;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(26,12,6,.75);font-weight:800;font-size:13px;line-height:1.15;color:var(--mute);display:flex;align-items:center;justify-content:center}
 .modes button[aria-pressed=true]{background:linear-gradient(135deg,var(--or),var(--or2));color:#140600;border-color:transparent}
-#cats{flex:1 1 0;min-height:0;overflow-y:auto;grid-auto-rows:136px!important;align-content:start;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-.catb .th img{object-fit:cover}.catb .th.obj img{object-fit:contain}
+#cats{flex:1 1 0;min-height:0;overflow-y:auto;grid-auto-rows:112px!important;align-content:start;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.catb{position:relative;grid-template-rows:auto auto!important;align-content:center!important;justify-items:center;text-align:center;gap:6px!important;padding:12px!important}
+.catb b{font-size:32px!important;line-height:1;padding:0!important;letter-spacing:-.03em}
+.catb small{font-size:15px!important;padding:0!important}
+.catb.lock{display:block;background:rgba(26,12,6,.45)}
+.catb.lock .lk{width:38px;height:38px;opacity:.55}
 .eqgrid .slab,.eqgrid .slab.photo,.eqgrid .slab.photo.contain{aspect-ratio:1/1!important}
 .eqgrid .cmpc{cursor:default}
 .eqq{margin:2px 4px 6px;font-size:15px;line-height:1.3;color:var(--ink)}
@@ -797,8 +801,8 @@ function drawHome(){
     const all=c.list.length,n=all-left(c).length,fin=n===all,t=c.list[c.th]||c.list[0];
     const pts=c.list.reduce((a,x)=>a+((done[dk(c.mode,x.id)]||{}).pts||0),0);
     const st=fin?`${n} из ${all} · ${sxp(pts)}`:`${n} из ${all}`;
-    const th=t.img?`<img src="${esc(t.img)}" alt="">`:t.art?`<img src="${esc(t.art)}" alt="">`:'';
-    return `<button type="button" class="catb${fin?' fin':''}" data-c="${j}"><span class="th${t.photo?'':' obj'}">${th}</span><b>Этап ${j+1}</b><small>${st}</small></button>`}).join('');
+    if(SL.slice(0,j).some(x=>left(x).length))return `<button type="button" class="catb lock" data-c="${j}" aria-label="Этап ${j+1} закрыт"><span class="lk"></span></button>`;
+    return `<button type="button" class="catb${fin?' fin':''}" data-c="${j}"><b>Этап ${j+1}</b><small>${st}</small></button>`}).join('');
   $('allDone').hidden=true;
   $('extNote').hidden=!ext;
   $('mainNote').hidden=tab!=='main';$('mainNote').textContent=MODE[curMode].note;
@@ -999,7 +1003,7 @@ function drawSkills(){
 }
 $('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();if($('s-setup').classList.contains('on'))drawHome();toast(`${s.name}: ${sk[s.k]} уровень`)});
 
-$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=STAGES[curMode][+b.dataset.c];if(!left(c).length){toast('Этап уже пройден');return}start(+b.dataset.c)});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.classList.contains('lock')){toast('Сначала пройдите предыдущий этап');return}const c=STAGES[curMode][+b.dataset.c];if(!left(c).length){toast('Этап уже пройден');return}start(+b.dataset.c)});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;curMode=b.dataset.m;sv('gtp-mode',curMode);drawHome();$('cats').scrollTop=0});
 const home=()=>{drawHome();show('s-setup')};
 $('homeBtn').addEventListener('click',()=>{const SL=STAGES[C.mode],j=SL.indexOf(C),nx=SL[j+1];if(nx&&!left(C).length&&left(nx).length)start(j+1,C.mode);else home()});
