@@ -672,7 +672,7 @@ const seed=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charC
 const MODES=[
  {k:'guess',n:'Угадай цену',h:'Угадайте <em>цену</em>',note:'Угадайте цену лота. От 26% точности — плюс XP (за каждый процент от +2 до +4), ниже 25% — минус.'},
  {k:'cmp',n:'Дороже или дешевле',h:'',note:'В каждом вопросе нужно выбрать либо что дороже, либо что дешевле — смотрите на заголовок. Угадали — +75 XP, ошиблись — −50 XP.'},
- {k:'eq',n:'Уравняй',h:'<em>Уравняйте</em> цены',note:'Сколько штук второго лота стоят как один первый? XP за точность — как в «Угадай цену».'}
+ {k:'eq',n:'Уравняй',h:'<em>Уравняйте</em> цены',note:'Сколько штук второго лота стоят как один первый. От 26% точности — плюс XP (за каждый процент от +2 до +4), ниже 25% — минус.'}
 ];
 const MODE=Object.fromEntries(MODES.map(m=>[m.k,m]));
 GROUPS.forEach(g=>g.list.forEach(x=>{x.range=g.range;x.site=x.site||g.site;x.photo=g.photo;x.fit=g.fit;x.g=g.k;x.txt=x.img&&!x.art?x.txt:g.txt;if(g.k==='tg'&&x.img)x.photo=1;x.gname=g.name}));
