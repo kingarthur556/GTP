@@ -360,17 +360,15 @@ header button:hover,header button:focus-visible{border-color:var(--line)}
 .slab.t-biz,.slab.t-casino{background:radial-gradient(80% 70% at 30% 80%,#ff9a3c,#ff5a0a 50%,#b83000)}
 .cmpbox{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
 .cmpbox[hidden],#guessGrid[hidden],.cmpres[hidden],#cmpNext[hidden]{display:none!important}
-.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
-.cmpc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;padding:6px;border-radius:22px;border:2px solid var(--line);background:rgba(26,12,6,.7);transition:border-color .2s,transform .15s}
-.cmpc:hover,.cmpc:focus-visible{border-color:var(--or2)}
-.cmpc .slab{flex:1 1 0;min-height:130px;border-radius:16px}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:94%;max-width:500px;margin:0 auto;align-items:start}
+.cmpc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;padding:6px;border-radius:22px;border:2px solid var(--line);background:rgba(26,12,6,.7);transition:border-color .2s;-webkit-tap-highlight-color:transparent;outline:none}
+.cmpc .slab,.cmpc .slab.photo,.cmpc .slab.photo.contain{flex:none;aspect-ratio:2/3;min-height:0;border-radius:16px}
 .cmpc .cn{font-weight:800;font-size:14px;line-height:1.2;padding:0 4px}
 .cmpc .cb{font-size:12px;color:var(--mute);padding:0 4px 4px;line-height:1.25}
 .cmpc .cp{font:900 22px/1 "Inter Tight",sans-serif;letter-spacing:-.03em;padding:2px 4px 0;white-space:nowrap}
 .cmpc .cnote{font-size:11px;color:var(--mute);padding:0 4px 4px;line-height:1.25}
 .cmpc.win{border-color:#3fd97a;box-shadow:0 0 30px rgba(63,217,122,.3) inset}
 .cmpc.lose{opacity:.75}
-.cmpc.pick{transform:scale(.98)}
 .cmpc[disabled]{cursor:default}
 .cmpres{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:999px;padding:12px 22px;background:linear-gradient(135deg,var(--or),var(--or2));color:#140600;font-weight:900;font-size:18px}
 .cmpres.bad{background:#2a140a;color:var(--ink);border:1px solid var(--line)}
