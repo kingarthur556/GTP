@@ -646,11 +646,9 @@ const MODES=[
 const SETS=[
  {k:'tech',cap:'Видеокарты и техника Apple',list:[...TECH,...APPLE],th:'duo'},
  {k:'lux',cap:'Люксовая одежда',list:CLOTHES,th:'cl9'},
- {k:'trans',cap:'Транспорт',list:CARS,th:'cx7'},
- {k:'villas',cap:'Виллы',list:VILLAS,th:'v1'},
- {k:'games',cap:'Игры',list:GAMES,th:'gt6'},
- {k:'tg',cap:'Telegram: юзернеймы и подарки',list:TGS,th:'tg1'},
- {k:'cs',cap:'Скины CS2',list:SKINS,th:'cs2'}
+ {k:'trans',cap:'Транспорт и виллы',list:[...CARS,...VILLAS],th:'cx7'},
+ {k:'games',cap:'Игры и скины CS2',list:[...GAMES,...SKINS],th:'gt6'},
+ {k:'tg',cap:'Telegram: юзернеймы и подарки',list:TGS,th:'tg1'}
 ];
 SETS.forEach(S=>S.list.forEach(x=>x.set=S));
 const SET=Object.fromEntries(SETS.map(S=>[S.k,S]));
@@ -665,19 +663,18 @@ const eqOf=it=>{
 };
 const STAGES=(()=>{
   const out={};
-  MODES.forEach((m,mi)=>{
-    out[m.k]={};
-    SETS.forEach((S,si)=>{
-      let r=20261202+mi*7919+si*104729;const rnd=()=>(r=Math.imul(r,1103515245)+12345>>>0)/4294967296;
-      const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-      const flat=mix(S.list.filter(x=>m.k!=='eq'||eqOf(x)));
-      const N=Math.max(1,Math.ceil(flat.length/5)),bs=Math.floor(flat.length/N),rem=flat.length%N,SZ=Array.from({length:N},(_,i)=>bs+(i>=N-rem?1:0));
-      let p=0;out[m.k][S.k]=flat.length?SZ.map((n,i)=>({k:m.k+S.k+i,mode:m.k,set:S.k,i,list:flat.slice(p,p+=n)})):[];
-    });
+  SETS.forEach((S,si)=>{
+    let r=20261202+si*104729;const rnd=()=>(r=Math.imul(r,1103515245)+12345>>>0)/4294967296;
+    const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+    const flat=mix(S.list),qm={},T=['guess','cmp','eq'];let t=0;
+    flat.forEach(x=>{let m=T[t%3];if(m==='eq'&&!eqOf(x)){t++;m=T[t%3]}qm[x.id]=m;t++});
+    const N=Math.max(1,Math.ceil(flat.length/5)),bs=Math.floor(flat.length/N),rem=flat.length%N,SZ=Array.from({length:N},(_,i)=>bs+(i>=N-rem?1:0));
+    let p=0;out[S.k]=SZ.map((n,i)=>({k:S.k+i,set:S.k,i,qm,list:flat.slice(p,p+=n)}));
   });
   return out;
 })();
-const CATS=STAGES.guess.tech; /* совместимость */
+const qmOf=(c,x)=>c.qm[x.id];
+const CATS=STAGES.tech; /* совместимость */
 const EXTS=[];
 const ALL=[...CATS];
 
@@ -756,7 +753,7 @@ const toSlide=v=>Math.round(1000*Math.log(v/MIN)/Math.log(MAX/MIN));
 const fromSlide=s=>MIN*Math.pow(MAX/MIN,s/1000);
 const nice=v=>{const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(v))-1));return Math.round(v/p)*p};
 const dk=(m,id)=>m+':'+id;
-const left=c=>c.list.filter(x=>!done[dk(c.mode,x.id)]);
+const left=c=>c.list.filter(x=>!done[dk(qmOf(c,x),x.id)]);
 
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
 function hdr(){const sp=false;$('hdrNum').textContent=sp?spFree():rub(gtp);$('hdrUnit').textContent=sp?'SP':'XP'}
@@ -769,27 +766,27 @@ function drawHome(){
   $('chNext').textContent=mx?`Высший ранг · ${rub(gtp)} XP`:`До ранга ${LVN[L]} осталось ${rub(need)} XP`;
   const ext=tab==='ext',pf=tab==='prof';
   $('homeTitle').innerHTML=TITLES[tab];
-  $('cats').hidden=pf;$('prof').hidden=!pf;$('modes').hidden=pf;$('rankCard').classList.toggle('big',pf);
+  $('cats').hidden=pf;$('prof').hidden=!pf;$('modes').hidden=true;$('rankCard').classList.toggle('big',pf);
   $('rankCard').hidden=pf;
   if(pf){drawSkills();const L2=charLv();drawIcon(L2);$('pfRank').hidden=pfTab!=='rank';$('pfSkills').hidden=pfTab!=='skills';document.querySelectorAll('#pfTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pfTab))}
   $('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.k}" aria-pressed="${m.k===curMode}">${m.n}</button>`).join('');
   $('cats').classList.toggle('sets',!curSet);
   if(!curSet){
-    $('cats').innerHTML=SETS.map(S=>{const SL=STAGES[curMode][S.k],a=SL.reduce((n,c)=>n+c.list.length,0),d=SL.reduce((n,c)=>n+c.list.length-left(c).length,0);
+    $('cats').innerHTML=SETS.map(S=>{const SL=STAGES[S.k],a=SL.reduce((n,c)=>n+c.list.length,0),d=SL.reduce((n,c)=>n+c.list.length-left(c).length,0);
       return `<button type="button" class="setb${a&&d===a?' fin':''}" data-set="${S.k}"><span class="slab"></span><b>${esc(S.cap)}</b><small>${d} из ${a}</small></button>`}).join('');
     document.querySelectorAll('#cats .setb').forEach(b=>{const S=SET[b.dataset.set];slab(b.querySelector('.slab'),S.list.find(x=>x.id===S.th)||S.list[0])});
   }else{
-  const SL=STAGES[curMode][curSet];
+  const SL=STAGES[curSet];
   $('cats').innerHTML=`<button type="button" class="setback" data-back="1">← ${esc(SET[curSet].cap)}</button>`+SL.map((c,j)=>{
     const all=c.list.length,n=all-left(c).length,fin=n===all,t=c.list[c.th]||c.list[0];
-    const pts=c.list.reduce((a,x)=>a+((done[dk(c.mode,x.id)]||{}).pts||0),0);
+    const pts=c.list.reduce((a,x)=>a+((done[dk(qmOf(c,x),x.id)]||{}).pts||0),0);
     const st=fin?`${n} из ${all} · ${sxp(pts)}`:`${n} из ${all}`;
     if(SL.slice(0,j).some(x=>left(x).length))return `<button type="button" class="catb lock" data-c="${j}" aria-label="Этап ${j+1} закрыт"><span class="lk"></span></button>`;
     return `<button type="button" class="catb${fin?' fin':''}" data-c="${j}"><b>Этап ${j+1}</b><small>${st}</small></button>`}).join('');
   }
   $('allDone').hidden=true;
   $('extNote').hidden=!ext;
-  $('mainNote').hidden=tab!=='main';$('mainNote').textContent=MODE[curMode].note;
+  $('mainNote').hidden=tab!=='main';$('mainNote').textContent='В этапе три вида вопросов: угадать цену, выбрать что дороже или дешевле и «Весы». За точность — XP, за промах — минус.';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 }
 
@@ -833,13 +830,13 @@ function slab(el,it){
 }
 /* стабильное «случайное» число 0..1 для лота */
 
-function start(i,m,st){if(m)curMode=m;if(st)curSet=st;C=STAGES[curMode][curSet][i];deck=left(C);idx=0;if(!deck.length)return final();round()}
+function start(i,st){if(st)curSet=st;C=STAGES[curSet][i];deck=left(C);idx=0;if(!deck.length)return final();round()}
 let cmpDir='hi';
 function round(){
   const it=deck[idx],p=it.price,hints=[];tried=0;
   const all=C.list,doneN=all.length-deck.length+idx;
   $('prog').innerHTML=all.map((_,i)=>`<span class="${i<=doneN?'d':''}"></span>`).join('');
-  const M=C.mode,cmp=M==='cmp';
+  const M=qmOf(C,it),cmp=M==='cmp';
   cmpDir=seed(it.id+'#dir')<.5?'hi':'lo';
   $('qmode').innerHTML=cmp?(cmpDir==='lo'?'Выберите, что <em>дешевле</em>':'Выберите, что <em>дороже</em>'):MODE[M].h;
   $('cmpBox').hidden=!cmp;$('eqBox').hidden=M!=='eq';$('guessGrid').hidden=M!=='guess';
@@ -880,7 +877,7 @@ function ratio(g,p){const e=Math.round(errPct(g,p));return e===0?'точно в 
 function reveal(g){
   const it=deck[idx],a=acc(g,it.price),gain=C.ext?0:withLuck(score(a));
   const l0=charLv();
-  gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk(C.mode,it.id)]={g,pts:gain};save();bump();
+  gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk('guess',it.id)]={g,pts:gain};save();bump();
   slab($('slab2'),it);
   $('rvTitle').textContent=`${it.brand} · ${it.cat}`;
   $('rvMeta').innerHTML=(it.note?`<span>${esc(it.note)}</span><br>`:'')+`<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.site)}</a>`;
@@ -909,7 +906,7 @@ $('cmpBox').addEventListener('click',e=>{
   const b=e.target.closest('.cmpc');if(!b||b.disabled)return;
   const it=deck[idx],bs=[...document.querySelectorAll('#cmpBox .cmpc')],other=bs.find(x=>x!==b);
   const lo=cmpDir==='lo',hi=lo?b._it.price<=other._it.price:b._it.price>=other._it.price,gain=withLuck(hi?CMP_WIN:CMP_LOSE),l0=charLv(),rv=bs.map(x=>x._it).find(x=>x!==it);
-  gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk(C.mode,it.id)]={g:b._it.price,pts:gain,cmp:1,ok:hi,r:rv.id};save();bump();
+  gtp=Math.max(0,gtp+gain);peak=Math.max(peak,gtp);done[dk('cmp',it.id)]={g:b._it.price,pts:gain,cmp:1,ok:hi,r:rv.id};save();bump();
   bs.forEach(x=>{x.disabled=true;const o=bs.find(y=>y!==x)._it.price,w=lo?x._it.price<=o:x._it.price>=o;x.classList.add(w?'win':'lose');if(x===b)x.classList.add('pick');
     x.insertAdjacentHTML('beforeend',`<span class="cp">${short(x._it.price)} ₽</span>`+(x._it.note?`<span class="cnote">${esc(x._it.note)}</span>`:''))});
   const r=$('cmpRes');r.className='cmpres'+(hi?'':' bad');r.innerHTML=`<span>${hi?'Верно!':'Мимо'}<br><a href="${esc(it.url)}" target="_blank" rel="noopener">Источник ↗</a></span><b>${sxp(gain)}</b>`;r.hidden=false;
@@ -964,8 +961,8 @@ function countUp(target){
 $('nextBtn').addEventListener('click',()=>{idx++;if(idx<deck.length)round();else final()});
 
 function final(){
-  const D=x=>done[dk(C.mode,x.id)],l=C.list.filter(D),SL=STAGES[C.mode][C.set],j=SL.indexOf(C),fin=!left(C).length;
-  $('finCat').textContent=`${MODE[C.mode].n} · ${SET[C.set].cap} · Этап ${j+1}`;
+  const D=x=>done[dk(qmOf(C,x),x.id)],l=C.list.filter(D),SL=STAGES[C.set],j=SL.indexOf(C),fin=!left(C).length;
+  $('finCat').textContent=`${SET[C.set].cap} · Этап ${j+1}`;
   if(C.ext){$('total').textContent=`+${extSP(C)} ESP`;$('maxTxt').textContent=`Средняя точность ${avgAcc(C)}%. От 50% — 1 ESP, от 80% — 2 ESP`}
   else{const t=l.reduce((a,x)=>a+D(x).pts,0);$('total').textContent=(t<0?'−':'+')+rub(Math.abs(t));$('maxTxt').textContent='XP за этап'}
   $('recap').innerHTML=l.map(it=>{const d=D(it);return `<tr><td><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(clN(it))}</a></td><td class="num">${short(it.price)} ₽</td><td class="num">${d.cmp?(d.ok?'✓ верно':'✗ мимо'):d.eq?fmtK(d.g)+' шт.<br><small>ответ ≈ '+fmtK(d.r)+'</small>':short(d.g)+' ₽'}<br><small>${sxp(d.pts)}</small></td></tr>`}).join('');
@@ -987,10 +984,10 @@ function drawSkills(){
 }
 $('skList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const s=SKILLS[+b.dataset.s],c=s.cost[sk[s.k]];if(spFree()<c)return;sk[s.k]++;save();drawSkills();hdr();if($('s-setup').classList.contains('on'))drawHome();toast(`${s.name}: ${sk[s.k]} уровень`)});
 
-$('cats').addEventListener('click',e=>{const sb=e.target.closest('[data-set]');if(sb){curSet=sb.dataset.set;drawHome();$('cats').scrollTop=0;return}if(e.target.closest('[data-back]')){curSet=null;drawHome();$('cats').scrollTop=0;return}const b=e.target.closest('[data-c]');if(!b)return;if(b.classList.contains('lock')){toast('Сначала пройдите предыдущий этап');return}const c=STAGES[curMode][curSet][+b.dataset.c];if(!left(c).length){toast('Этап уже пройден');return}start(+b.dataset.c)});
+$('cats').addEventListener('click',e=>{const sb=e.target.closest('[data-set]');if(sb){curSet=sb.dataset.set;drawHome();$('cats').scrollTop=0;return}if(e.target.closest('[data-back]')){curSet=null;drawHome();$('cats').scrollTop=0;return}const b=e.target.closest('[data-c]');if(!b)return;if(b.classList.contains('lock')){toast('Сначала пройдите предыдущий этап');return}const c=STAGES[curSet][+b.dataset.c];if(!left(c).length){toast('Этап уже пройден');return}start(+b.dataset.c)});
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;curMode=b.dataset.m;sv('gtp-mode',curMode);drawHome();$('cats').scrollTop=0});
 const home=()=>{drawHome();show('s-setup')};
-$('homeBtn').addEventListener('click',()=>{const SL=STAGES[C.mode][C.set],j=SL.indexOf(C),nx=SL[j+1];if(nx&&!left(C).length&&left(nx).length)start(j+1,C.mode,C.set);else home()});
+$('homeBtn').addEventListener('click',()=>{const SL=STAGES[C.set],j=SL.indexOf(C),nx=SL[j+1];if(nx&&!left(C).length&&left(nx).length)start(j+1,C.set);else home()});
 $('backBtn').addEventListener('click',home);
 drawHome();
 window.__gtp={CATS,SETS,STAGES,MODES,POOL,eqOf,start,slab,get gtp(){return gtp}};
