@@ -697,8 +697,6 @@ const PICS=["<svg viewBox=\"0 0 300 520\" xmlns=\"http://www.w3.org/2000/svg\"><
 const SKILLS=[
  {k:'sense',name:'Чутьё',icon:'◎',cost:[1,2,3],lv:['','коридор от 10% до 1000% цены','коридор от 25% до 400% цены','коридор от 50% до 200% цены'],
   about:'Показывает коридор, в котором точно лежит цена. Чем выше уровень, тем он уже. 100% — это реальная цена лота.'},
- {k:'second',name:'Второй шанс',icon:'↻',cost:[2,3],lv:['','подсказка «цена выше» или «ниже»','«выше» или «ниже» и во сколько раз'],
-  about:'После первого ответа подсказывает, в какую сторону вы ошиблись, и даёт ответить ещё раз.'},
  {k:'luck',name:'Азарт',icon:'✦',cost:[1,2,3],lv:['','+10% XP за ответ','+25% XP за ответ','+50% XP за ответ'],
   about:'Увеличивает количество XP за каждый ответ.'}
 ];
@@ -720,7 +718,7 @@ let curSet=null;
 let curMode=ld('gtp-mode','guess');if(curMode==='hi'||curMode==='lo')curMode='cmp';if(!MODE[curMode])curMode='guess';
 let gtp=+ld('gtp2-rating',0)||0;          // GTP на руках (выигрыши минус ставки)
 let peak=Math.max(gtp,+ld('gtp2-peak',0)||0); // максимум GTP — уровень не падает
-let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));
+let sk=Object.assign({sense:0,second:0,luck:0},ld('gtp2-skills',{}));sk.second=0;
 const save=()=>{sv('gtp4-done',done);sv('gtp-mode',curMode);sv('gtp2-rating',gtp);sv('gtp2-peak',peak);sv('gtp2-skills',sk)};
 /* сброс только своего прогресса (localStorage этого устройства): ссылка ?reset или 7 нажатий на заголовок */
 const wipe=()=>{try{['gtp3-done','gtp2-rating','gtp2-peak','gtp2-skills'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>/^gtp/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
