@@ -674,10 +674,19 @@ const STAGES=(()=>{
   SETS.forEach((S,si)=>{
     let r=20261202+si*104729;const rnd=()=>(r=Math.imul(r,1103515245)+12345>>>0)/4294967296;
     const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-    const flat=mix(S.list),qm={},T=['guess','cmp','eq'];let t=0;
-    flat.forEach(x=>{let m=T[t%3];if(m==='eq'&&!eqOf(x)){t++;m=T[t%3]}qm[x.id]=m;t++});
+    const qm={},rv={},K=(a,b)=>Math.max(a.price,b.price)/Math.min(a.price,b.price);
+    const fixed=S.list.filter(x=>x.vs),rest=S.list.filter(x=>!x.vs);
+    let pairs=null;
+    for(let t=0;t<200&&!pairs;t++){
+      const a=mix(rest),P=[];
+      for(let i=0;i+1<a.length;i+=2)P.push([a[i],a[i+1]]);
+      if(a.length%2){const z=a[a.length-1],c=a.slice(0,-1).filter(y=>K(y,z)>=1.15);if(!c.length)continue;P.push([z,c[Math.floor(rnd()*c.length)]])}
+      if(P.every(([x,y])=>K(x,y)>=1.15))pairs=P;
+    }
+    pairs=[...(pairs||[]),...fixed.map(x=>[x,x.vs])];
+    const flat=mix(pairs).map(([x,y])=>{qm[x.id]='cmp';rv[x.id]=y;return x});
     const N=Math.max(1,Math.ceil(flat.length/5)),bs=Math.floor(flat.length/N),rem=flat.length%N,SZ=Array.from({length:N},(_,i)=>bs+(i>=N-rem?1:0));
-    let p=0;out[S.k]=SZ.map((n,i)=>({k:S.k+i,set:S.k,i,qm,list:flat.slice(p,p+=n)}));
+    let p=0;out[S.k]=SZ.map((n,i)=>({k:S.k+i,set:S.k,i,qm,rv,list:flat.slice(p,p+=n)}));
   });
   return out;
 })();
@@ -794,7 +803,7 @@ function drawHome(){
   }
   $('allDone').hidden=true;
   $('extNote').hidden=!ext;
-  $('mainNote').hidden=tab!=='main';$('mainNote').textContent='В этапе три вида вопросов: угадать цену, выбрать что дороже или дешевле и «Весы». За точность — XP, за промах — минус.';
+  $('mainNote').hidden=tab!=='main';$('mainNote').textContent='Выберите, что дороже или что дешевле. Угадали — +75 XP, ошиблись — −50 XP.';
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
 }
 
@@ -913,7 +922,7 @@ function rankToast(l0){
   if(msgs.length)setTimeout(()=>toast(msgs.join(' · ')),1300);
 }
 function cmpRound(it){
-  const rv=rivalOf(it,C.list),pair=seed(it.id+'#ord')<.5?[it,rv]:[rv,it];
+  const rv=(C.rv&&C.rv[it.id])||rivalOf(it,C.list),pair=seed(it.id+'#ord')<.5?[it,rv]:[rv,it];
   const bs=[...document.querySelectorAll('#cmpBox .cmpc')];
   bs.forEach((b,i)=>{const x=pair[i];b.className='cmpc';b.disabled=false;b._it=x;
     b.innerHTML=`<div class="slab"></div><span class="cn">${esc(x.cat)}</span><span class="cb">${esc(x.brand||'')}</span>`;slab(b.querySelector('.slab'),x)});
